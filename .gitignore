@@ -1,0 +1,8 @@
+node_modules/
+.env
+data/
+recordings/
+logs/
+*.log
+.DS_Store
+pm2*.json

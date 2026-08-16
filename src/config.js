@@ -1,0 +1,58 @@
+require("dotenv").config();
+
+function csv(v) {
+  return String(v || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+const config = {
+  token: process.env.DISCORD_TOKEN,
+  guildId: process.env.GUILD_ID || "1364641319456346143",
+  ownerId: process.env.OWNER_ID || "409369756878241792",
+  voiceChannelId: process.env.VOICE_CHANNEL_ID || "1504599196429193497",
+  channels: {
+    botLog: process.env.BOT_LOG_CHANNEL_ID || "1480118693383110788",
+    adminLog: process.env.ADMIN_LOG_CHANNEL_ID || "1504547546725617935",
+    voiceLog: process.env.VOICE_LOG_CHANNEL_ID || "1504601582157824150",
+    systemLog: process.env.SYSTEM_LOG_CHANNEL_ID || "1504827603075465388",
+    announce: process.env.ANNOUNCE_CHANNEL_ID || "1506607101743464559",
+    staffCommands: process.env.STAFF_COMMAND_CHANNEL_ID || "1538643505482563645"
+  },
+  roles: {
+    staff: process.env.STAFF_ROLE_ID || "1365009246122410055",
+    auto: process.env.AUTO_ROLE_ID || process.env.AUTO_MEMBER_ROLE_ID || "1364645312496402526",
+    exempt: csv(
+      process.env.EXEMPT_ROLE_IDS ||
+        "1506704167887175741,1364645021260841031,1365009454982234132"
+    )
+  },
+  swearLimit: Number(process.env.SWEAR_LIMIT || 5),
+  swearLearnDays: Number(process.env.SWEAR_LEARN_DAYS || 7),
+  brand: {
+    name: "CREEP Company",
+    color: 0x111111,
+    accent: 0xc8ff00,
+    success: 0x3dff9a,
+    ok: 0x3dff9a,
+    warn: 0xffc857,
+    danger: 0xff3b3b,
+    info: 0x4da3ff,
+    footer: "CREEP Company"
+  },
+  tickets: {
+    categoryName: "CREEP Tickets",
+    staffApplyCategoryName: "CREEP Yetki Başvuru"
+  },
+  rooms: {
+    categoryName: "CREEP Özel Odalar"
+  }
+};
+
+if (!config.token) {
+  console.error("DISCORD_TOKEN eksik");
+  process.exit(1);
+}
+
+module.exports = config;
