@@ -1,10 +1,26 @@
-# VDS
+# VDS kurulum
 
-Bot `C:\bots\creep-company` altında, PM2 adı `creep-company`.
+Windows sunucu. Bot klasörü `C:\bots\creep-company`, PM2 süreç adı `creep-company`.
 
-## Onaydan sonra güncelleme
+Node.js 20 veya üstü, git ve PM2 kurulu olsun.
 
-Canlı süreci bu dosyayı okurken yeniden başlatma. Onay gelince:
+## İlk kurulum
+
+```powershell
+cd C:\bots
+git clone https://github.com/VakoranV/creep-company.git
+cd creep-company
+npm install
+copy .env.example .env
+notepad .env
+npm run doctor
+pm2 start ecosystem.config.cjs
+pm2 save
+```
+
+`.env` içine bot tokenini yaz. Bu dosya repoya girmez.
+
+## Güncelleme
 
 ```powershell
 cd C:\bots\creep-company
@@ -16,6 +32,8 @@ pm2 save
 pm2 logs creep-company --lines 40
 ```
 
-`pm2 start` ile ikinci süreç açma. Logda `[ready]` ve `[commands] set to guild` satırını gör.
+Çalışan süreci `pm2 restart creep-company` ile yenile. `pm2 start` ikinci bir kopya açar.
 
-`.env` duruyor, üzerine yazma. `data\database.json` ve `data\transcripts` duruyor, silme.
+`.env` dosyasına ve `data` klasörüne dokunma. Kayıtlar orada durur.
+
+Logda `[ready]` ve `[commands] set to guild` görünce bot açılmıştır.

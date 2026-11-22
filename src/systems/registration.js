@@ -79,6 +79,7 @@ async function setRegistrationRoles(interaction, roleEntries) {
     return interaction.reply(shape({ content: "Yetkin yok.", ephemeral: true }));
   }
   const guild = interaction.guild;
+  await guild.channels.fetch().catch(() => null);
   const safeEntries = [];
   for (const entry of roleEntries) {
     const role = guild.roles.cache.get(entry.roleId) || (await guild.roles.fetch(entry.roleId).catch(() => null));
@@ -119,6 +120,7 @@ async function handleRegistrationSelect(interaction) {
     await interaction.reply(shape({ content: "Rol bulunamadı.", ephemeral: true }));
     return true;
   }
+  await interaction.guild.channels.fetch().catch(() => null);
   const role = interaction.guild.roles.cache.get(roleId);
   if (!role || roleIsDangerous(role)) {
     await interaction.reply(shape({ content: "Bu rol verilemez.", ephemeral: true }));

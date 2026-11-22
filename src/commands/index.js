@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, ChannelType, MessageFlags } = require("discord.js");
+const { SlashCommandBuilder, ChannelType, MessageFlags, PermissionFlagsBits } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
 const embeds = require("../utils/embeds");
@@ -11,7 +11,15 @@ const {
   botOutranks,
   canAssignRole
 } = require("../utils/permissions");
-const { clip, cooldown, isSnowflake, channelName, isCriticalChannel, roleIsDangerous } = require("../utils/safety");
+const {
+  clip,
+  cooldown,
+  burstLimit,
+  isSnowflake,
+  channelName,
+  isCriticalChannel,
+  roleIsDangerous
+} = require("../utils/safety");
 const { adminLog, botLog, safeReply } = require("../utils/logger");
 const { remaining, resetSwears, getSwearCount } = require("../utils/swearFilter");
 const { getUser, rankOf, xpForLevel } = require("../systems/levels");
@@ -33,6 +41,63 @@ function assertStaffCtx(interaction) {
   if (!canUseBot(interaction.member)) return false;
   return isStaffCommandChannel(interaction.channelId, interaction.user.id);
 }
+
+const COMMAND_PERMS = {
+  ban: PermissionFlagsBits.BanMembers,
+  unban: PermissionFlagsBits.BanMembers,
+  kick: PermissionFlagsBits.KickMembers,
+  timeout: PermissionFlagsBits.ModerateMembers,
+  "timeout-kaldir": PermissionFlagsBits.ModerateMembers,
+  uyar: PermissionFlagsBits.ModerateMembers,
+  uyarilar: PermissionFlagsBits.ModerateMembers,
+  "uyari-sil": PermissionFlagsBits.ModerateMembers,
+  temizle: PermissionFlagsBits.ManageMessages,
+  kilitle: PermissionFlagsBits.ManageChannels,
+  "kilit-ac": PermissionFlagsBits.ManageChannels,
+  slowmode: PermissionFlagsBits.ManageChannels,
+  nick: PermissionFlagsBits.ManageNicknames,
+  "rol-ver": PermissionFlagsBits.ManageRoles,
+  "rol-al": PermissionFlagsBits.ManageRoles,
+  "oda-sil": PermissionFlagsBits.ManageChannels,
+  "oda-ac": PermissionFlagsBits.ManageChannels,
+  "ses-at": PermissionFlagsBits.MoveMembers,
+  "ses-tasi": PermissionFlagsBits.MoveMembers,
+  duyuru: PermissionFlagsBits.ManageMessages,
+  duyurular: PermissionFlagsBits.ManageMessages,
+  panel: PermissionFlagsBits.ManageGuild,
+  "kayit-rol-ekle": PermissionFlagsBits.ManageRoles,
+  "kayit-rol-liste": PermissionFlagsBits.ManageRoles,
+  "kayit-rol-temizle": PermissionFlagsBits.ManageRoles,
+  "ticket-ekle": PermissionFlagsBits.ManageChannels,
+  "kufur-sifirla": PermissionFlagsBits.ModerateMembers,
+  "ses-yenile": PermissionFlagsBits.MoveMembers,
+  "bot-durum": PermissionFlagsBits.ModerateMembers,
+  "otorol-tara": PermissionFlagsBits.ManageRoles,
+  kurulum: PermissionFlagsBits.Administrator,
+  "turnuva-kurallar": PermissionFlagsBits.ManageGuild
+};
+
+const DESTRUCTIVE = new Set([
+  "ban",
+  "unban",
+  "kick",
+  "timeout",
+  "timeout-kaldir",
+  "uyar",
+  "uyari-sil",
+  "temizle",
+  "kilitle",
+  "kilit-ac",
+  "nick",
+  "rol-ver",
+  "rol-al",
+  "oda-sil",
+  "oda-ac",
+  "ses-at",
+  "ses-tasi",
+  "duyuru",
+  "kayit-rol-temizle"
+]);
 
 const HEAVY = {
   ban: 5000,
@@ -251,7 +316,11 @@ const commandData = [
         .setDescription("Hedef kanal (boş = turnuva kanalı)")
         .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
     )
-].map((c) => c.toJSON());
+].map((c) => {
+  const perm = COMMAND_PERMS[c.name];
+  if (perm) c.setDefaultMemberPermissions(perm);
+  return c.toJSON();
+});
 
 function helpEmbed() {
   return helpMainEmbed();
@@ -319,6 +388,20 @@ async function handleCommand(interaction) {
   if (!assertStaffCtx(interaction)) {
     if (!canUseBot(interaction.member)) return deny(interaction, "Yetkili rolün yok.");
     return deny(interaction, `Komutları <#${config.channels.staffCommands}> odasında kullan.`);
+  }
+
+  const needed = COMMAND_PERMS[name];
+  if (needed && !interaction.memberPermissions?.has(needed)) {
+    return deny(interaction, "Bu komut için Discord iznin yok.");
+  }
+
+  if ((name === "unban" || name === "oda-sil") && !hasFullPower(interaction.member)) {
+    return deny(interaction, "Tam yetki gerekir.");
+  }
+
+  if (DESTRUCTIVE.has(name)) {
+    const again = burstLimit(interaction.user.id);
+    if (again) return deny(interaction, `Çok sık kullanıyorsun. ${again} sn bekle.`);
   }
 
   if (name === "ban") {
@@ -549,7 +632,16 @@ async function handleCommand(interaction) {
 
   if (name === "kayit-rol-ekle") {
     const role = interaction.options.getRole("rol", true);
+    await interaction.guild.channels.fetch().catch(() => null);
     if (roleIsDangerous(role)) return deny(interaction, "Yetkili rolü kayıt menüsüne konmaz.");
+    const me = interaction.guild.members.me;
+    const below =
+      role.position < interaction.member.roles.highest.position &&
+      !!me &&
+      role.position < me.roles.highest.position;
+    if (!hasFullPower(interaction.member) && !below) {
+      return deny(interaction, "Bu rol senin ve botun en yüksek rolünden aşağıda olmalı.");
+    }
     const etiket = clip(interaction.options.getString("etiket", true), 80);
     if (!etiket) return deny(interaction, "Etiket boş olamaz.");
     const roles = db.registration.roles || [];

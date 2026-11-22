@@ -5,6 +5,7 @@ const DANGEROUS = [
   PermissionFlagsBits.Administrator,
   PermissionFlagsBits.ManageGuild,
   PermissionFlagsBits.ManageRoles,
+  PermissionFlagsBits.ManageChannels,
   PermissionFlagsBits.BanMembers,
   PermissionFlagsBits.KickMembers,
   PermissionFlagsBits.ModerateMembers,
@@ -12,9 +13,22 @@ const DANGEROUS = [
   PermissionFlagsBits.ManageWebhooks
 ];
 
+const OVERWRITE_DANGEROUS = [
+  ...DANGEROUS,
+  PermissionFlagsBits.ManageMessages
+];
+
 function roleIsDangerous(role) {
   if (!role || role.managed) return true;
-  return DANGEROUS.some((bit) => role.permissions.has(bit));
+  if (DANGEROUS.some((bit) => role.permissions.has(bit))) return true;
+  const channels = role.guild?.channels?.cache;
+  if (!channels) return false;
+  for (const channel of channels.values()) {
+    const overwrite = channel.permissionOverwrites?.cache?.get(role.id);
+    if (!overwrite?.allow) continue;
+    if (OVERWRITE_DANGEROUS.some((bit) => overwrite.allow.has(bit))) return true;
+  }
+  return false;
 }
 
 function isSnowflake(id) {
@@ -31,6 +45,21 @@ function clip(text, max) {
 function channelName(name) {
   const cleaned = clip(name, 90).replace(/[@#`]/g, "").replace(/\s+/g, " ").trim();
   return cleaned || "kanal";
+}
+
+const bursts = new Map();
+
+function burstLimit(userId, limit = 3, windowMs = 60_000) {
+  const now = Date.now();
+  const key = String(userId);
+  const recent = (bursts.get(key) || []).filter((t) => now - t < windowMs);
+  if (recent.length >= limit) {
+    bursts.set(key, recent);
+    return Math.ceil((windowMs - (now - recent[0])) / 1000);
+  }
+  recent.push(now);
+  bursts.set(key, recent);
+  return 0;
 }
 
 const buckets = new Map();
@@ -65,5 +94,6 @@ module.exports = {
   clip,
   channelName,
   cooldown,
+  burstLimit,
   isCriticalChannel
 };
