@@ -10,9 +10,16 @@ const fs = require("node:fs");
 const path = require("node:path");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
-const { panelEmbed, success, danger } = require("../utils/embeds");
+const { panelEmbed, success, danger, section, LINE } = require("../utils/embeds");
 const { adminLog } = require("../utils/logger");
 const { canUseBot, hasFullPower } = require("../utils/permissions");
+
+const TYPE_LABELS = {
+  support: "🆘 Genel Destek",
+  report: "🚨 Şikayet",
+  other: "📋 Diğer",
+  staff: "👑 Yetkili Başvurusu"
+};
 
 async function ensureCategory(guild, name) {
   let cat = guild.channels.cache.find(
@@ -22,7 +29,7 @@ async function ensureCategory(guild, name) {
     cat = await guild.channels.create({
       name,
       type: ChannelType.GuildCategory,
-      reason: "CREEP ticket"
+      reason: "CREEP ticket kategorisi"
     });
   }
   return cat;
@@ -35,35 +42,92 @@ function nextNumber() {
 }
 
 function ticketButtons() {
-  return new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("ticket:claim").setLabel("Üstlen").setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId("ticket:add").setLabel("Üye Ekle").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("ticket:unlimited").setLabel("Sınırsız").setStyle(ButtonStyle.Success),
-    new ButtonBuilder().setCustomId("ticket:transcript").setLabel("Geçmiş").setStyle(ButtonStyle.Secondary),
-    new ButtonBuilder().setCustomId("ticket:close").setLabel("Kapat").setStyle(ButtonStyle.Danger)
-  );
+  return [
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId("ticket:claim")
+        .setLabel("Üstlen")
+        .setStyle(ButtonStyle.Primary)
+        .setEmoji("📌"),
+      new ButtonBuilder()
+        .setCustomId("ticket:add")
+        .setLabel("Üye Ekle")
+        .setStyle(ButtonStyle.Secondary)
+        .setEmoji("➕"),
+      new ButtonBuilder()
+        .setCustomId("ticket:unlimited")
+        .setLabel("Sınırsız")
+        .setStyle(ButtonStyle.Success)
+        .setEmoji("♾️")
+    ),
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder()
+        .setCustomId("ticket:transcript")
+        .setLabel("Geçmiş Kaydet")
+        .setStyle(ButtonStyle.Secondary)
+        .setEmoji("📜"),
+      new ButtonBuilder()
+        .setCustomId("ticket:close")
+        .setLabel("Kapat")
+        .setStyle(ButtonStyle.Danger)
+        .setEmoji("🔒")
+    )
+  ];
+}
+
+function ticketPanelEmbed() {
+  return panelEmbed({
+    title: "🎫 Destek Merkezi",
+    subtitle: "Profesyonel yardım & başvuru sistemi",
+    description: [
+      "Ekibimiz en kısa sürede seninle ilgilenecek. Aşağıdan **ticket türünü** seç veya **yetkili başvurusu** için yeşil butonu kullan.",
+      "",
+      section("Ticket türleri", [
+        "**Genel Destek** — teknik sorun, yardım",
+        "**Şikayet** — kullanıcı veya kural ihlali",
+        "**Diğer** — yukarıdakilere uymayan talepler"
+      ]),
+      "",
+      section("Kurallar", [
+        "Gereksiz ticket açma",
+        "Aynı anda tek destek ticketi",
+        "Saygılı ve net yaz",
+        "Spam / troll ticket → ceza"
+      ]),
+      "",
+      `**Ort. yanıt:** yetkili müsaitliğine göre · **Log:** <#${config.channels.adminLog}>`
+    ].join("\n"),
+    fields: [
+      { name: "📌 Yetkili işlemleri", value: "Claim · Üye ekle · Sınırsız · Transcript · Kapat", inline: false }
+    ],
+    footerLine: `\n${LINE}\n*Yetkili olmak istiyorsan alttaki **Yetkili Başvurusu** butonuna bas.*`
+  });
 }
 
 async function sendTicketPanel(channel) {
-  const embed = panelEmbed(
-    "Destek Merkezi",
-    [
-      "Sorun, şikayet veya talebin için ticket aç.",
-      "",
-      "**Kurallar:** gereksiz ticket yok · tek açık ticket · saygılı ol",
-      "",
-      "Yetki başvurusu için alttaki yeşil butonu kullan."
-    ].join("\n")
-  );
-
   const select = new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder()
       .setCustomId("ticket:open")
-      .setPlaceholder("Ticket türü seç…")
+      .setPlaceholder("🎫 Ticket türünü seç…")
       .addOptions(
-        { label: "Genel Destek", value: "support", description: "Yardım / sorun" },
-        { label: "Şikayet", value: "report", description: "Kullanıcı / içerik" },
-        { label: "Diğer", value: "other", description: "Diğer talepler" }
+        {
+          label: "Genel Destek",
+          value: "support",
+          description: "Sorun, hata veya yardım talebi",
+          emoji: "🆘"
+        },
+        {
+          label: "Şikayet",
+          value: "report",
+          description: "Kullanıcı / içerik şikayeti",
+          emoji: "🚨"
+        },
+        {
+          label: "Diğer",
+          value: "other",
+          description: "Diğer konular",
+          emoji: "📋"
+        }
       )
   );
 
@@ -72,9 +136,43 @@ async function sendTicketPanel(channel) {
       .setCustomId("ticket:open:staff")
       .setLabel("Yetkili Başvurusu")
       .setStyle(ButtonStyle.Success)
+      .setEmoji("👑")
   );
 
-  return channel.send({ embeds: [embed], components: [select, staffRow] });
+  return channel.send({
+    embeds: [ticketPanelEmbed()],
+    components: [select, staffRow]
+  });
+}
+
+function ticketOpenEmbed(num, type, userId) {
+  const label = TYPE_LABELS[type] || type;
+  return panelEmbed({
+    title: `${label} · #${num}`,
+    subtitle: "Ticket kanalı aktif",
+    description: [
+      `Merhaba <@${userId}>, talebin alındı.`,
+      "",
+      section("Bilgiler", [
+        `**Sahip:** <@${userId}>`,
+        `**Tür:** ${label}`,
+        `**Durum:** 🟡 Beklemede`,
+        `**Oluşturulma:** <t:${Math.floor(Date.now() / 1000)}:F>`
+      ]),
+      "",
+      section("Yetkili notu", [
+        "Claimleyerek ticketi üstlen",
+        "Üye eklemek için `/ticket-ekle`",
+        "Kapatmadan önce gerekirse **Geçmiş Kaydet**"
+      ])
+    ].join("\n"),
+    color: config.brand.success,
+    fields: [
+      { name: "📌 Üstlen", value: "Ticketi sahiplen", inline: true },
+      { name: "➕ Üye", value: "`/ticket-ekle`", inline: true },
+      { name: "🔒 Kapat", value: "5 sn sonra silinir", inline: true }
+    ]
+  });
 }
 
 async function createTicket(interaction, type) {
@@ -82,7 +180,16 @@ async function createTicket(interaction, type) {
     (t) => t.ownerId === interaction.user.id && !t.closed && t.type !== "staff"
   );
   if (open && type !== "staff") {
-    return interaction.reply({ content: `Açık ticketin var: <#${open.channelId}>`, ephemeral: true });
+    return interaction.reply({
+      embeds: [
+        panelEmbed({
+          title: "⚠️ Zaten açık ticketin var",
+          description: `Devam etmek için: <#${open.channelId}>\nYeni ticket açmadan önce mevcut talebi kapat.`,
+          color: config.brand.warn
+        })
+      ],
+      ephemeral: true
+    });
   }
 
   const isStaff = type === "staff";
@@ -142,6 +249,7 @@ async function createTicket(interaction, type) {
     name,
     type: ChannelType.GuildText,
     parent: category.id,
+    topic: `CREEP Ticket #${num} · ${type} · owner:${interaction.user.id}`,
     permissionOverwrites: overwrites
   });
 
@@ -157,18 +265,26 @@ async function createTicket(interaction, type) {
   scheduleSave();
 
   await channel.send({
-    content: `<@${interaction.user.id}> | <@&${config.roles.staff}>`,
-    embeds: [
-      success(
-        isStaff ? `Yetki Başvurusu #${num}` : `Ticket #${num}`,
-        `Sahip: <@${interaction.user.id}>\nTür: **${type}**\n\nÜstlen · Üye ekle · Sınırsız · Geçmiş · Kapat`
-      )
-    ],
-    components: [ticketButtons()]
+    content: `<@${interaction.user.id}> · <@&${config.roles.staff}>`,
+    embeds: [ticketOpenEmbed(num, type, interaction.user.id)],
+    components: ticketButtons()
   });
 
-  await adminLog(interaction.client, "Ticket açıldı", `<#${channel.id}> — <@${interaction.user.id}> (${type})`);
-  return interaction.reply({ content: `Hazır: <#${channel.id}>`, ephemeral: true });
+  await adminLog(
+    interaction.client,
+    "Ticket açıldı",
+    `<#${channel.id}> — <@${interaction.user.id}> · ${TYPE_LABELS[type] || type}`
+  );
+
+  return interaction.reply({
+    embeds: [
+      success(
+        "Ticket oluşturuldu",
+        `Kanalın hazır: <#${channel.id}>\nLütfen sorununu **detaylı** yaz; ekran görüntüsü ekleyebilirsin.`
+      )
+    ],
+    ephemeral: true
+  });
 }
 
 async function saveTranscript(channel) {
@@ -194,7 +310,10 @@ async function saveTranscript(channel) {
 async function addUserToTicket(interaction, user) {
   const ticket = db.tickets[interaction.channelId];
   if (!ticket || ticket.closed) {
-    return interaction.reply({ content: "Bu kanal aktif ticket değil.", ephemeral: true });
+    return interaction.reply({
+      embeds: [danger("Geçersiz", "Bu kanal aktif bir ticket değil.")],
+      ephemeral: true
+    });
   }
   if (!canUseBot(interaction.member) && interaction.user.id !== ticket.ownerId) {
     return interaction.reply({ content: "Yetkin yok.", ephemeral: true });
@@ -206,7 +325,9 @@ async function addUserToTicket(interaction, user) {
     AttachFiles: true
   });
   await adminLog(interaction.client, "Ticket üye", `<#${interaction.channelId}> + ${user}`);
-  return interaction.reply({ embeds: [success("Eklendi", `${user} ticket'a eklendi.`)] });
+  return interaction.reply({
+    embeds: [success("Üye eklendi", `${user} artık bu ticketi görebilir.`)]
+  });
 }
 
 async function handleTicketInteraction(interaction) {
@@ -219,17 +340,24 @@ async function handleTicketInteraction(interaction) {
 
   const ticket = db.tickets[interaction.channelId];
   if (!ticket || ticket.closed) {
-    return interaction.reply({ content: "Aktif ticket değil.", ephemeral: true });
+    return interaction.reply({
+      embeds: [danger("Kapalı", "Bu ticket artık aktif değil.")],
+      ephemeral: true
+    });
   }
 
   if (id === "ticket:claim") {
     if (!canUseBot(interaction.member)) {
-      return interaction.reply({ content: "Sadece yetkili.", ephemeral: true });
+      return interaction.reply({ content: "Sadece yetkili claimleyebilir.", ephemeral: true });
     }
     ticket.claimedBy = interaction.user.id;
     scheduleSave();
     await adminLog(interaction.client, "Ticket claim", `<#${interaction.channelId}> — ${interaction.user}`);
-    return interaction.reply({ content: `Üstlenen: ${interaction.user}` });
+    return interaction.reply({
+      embeds: [
+        success("Ticket üstlenildi", `${interaction.user} bu talebi yönetiyor.\nDurum: 🟢 İşlemde`)
+      ]
+    });
   }
 
   if (id === "ticket:unlimited") {
@@ -242,12 +370,20 @@ async function handleTicketInteraction(interaction) {
     await interaction.channel
       .setName(interaction.channel.name.replace(/^(ticket|basvuru)-/, "sinirsiz-").slice(0, 100))
       .catch(() => null);
-    return interaction.reply({ embeds: [success("Sınırsız", "Ticket sınırsıza alındı.")] });
+    return interaction.reply({
+      embeds: [success("Sınırsız mod", "Slowmode kaldırıldı · kanal sınırsız ticket modunda.")]
+    });
   }
 
   if (id === "ticket:add") {
     return interaction.reply({
-      content: "Üye eklemek için `/ticket-ekle` kullan.",
+      embeds: [
+        panelEmbed({
+          title: "➕ Üye ekle",
+          description: "Birini tickete davet etmek için:\n`/ticket-ekle uye:@kullanici`",
+          color: config.brand.info
+        })
+      ],
       ephemeral: true
     });
   }
@@ -255,7 +391,11 @@ async function handleTicketInteraction(interaction) {
   if (id === "ticket:transcript") {
     await interaction.deferReply({ ephemeral: true });
     const file = await saveTranscript(interaction.channel);
-    return interaction.editReply({ content: `Kaydedildi: \`${path.basename(file)}\`` });
+    return interaction.editReply({
+      embeds: [
+        success("Geçmiş kaydedildi", `Dosya: \`${path.basename(file)}\`\nAdmin loga işlendi.`)
+      ]
+    });
   }
 
   if (id === "ticket:close") {
@@ -266,7 +406,14 @@ async function handleTicketInteraction(interaction) {
     ) {
       return interaction.reply({ content: "Yetkin yok.", ephemeral: true });
     }
-    await interaction.reply({ embeds: [danger("Kapanıyor", "5 saniye içinde silinecek.")] });
+    await interaction.reply({
+      embeds: [
+        danger(
+          "Ticket kapanıyor",
+          "Geçmiş kaydediliyor…\nKanal **5 saniye** içinde silinecek."
+        )
+      ]
+    });
     try {
       await saveTranscript(interaction.channel);
     } catch {
@@ -290,5 +437,6 @@ module.exports = {
   handleTicketInteraction,
   addUserToTicket,
   createTicket,
-  saveTranscript
+  saveTranscript,
+  TYPE_LABELS
 };

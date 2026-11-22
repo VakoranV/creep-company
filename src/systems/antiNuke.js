@@ -1,7 +1,7 @@
 const { AuditLogEvent } = require("discord.js");
 const config = require("../config");
 const { adminLog, systemLog } = require("../utils/logger");
-const { isOwner } = require("../utils/permissions");
+const { isFullAdmin } = require("../utils/permissions");
 
 const buckets = new Map();
 
@@ -15,9 +15,11 @@ function hit(userId, type, windowMs = 60_000) {
 }
 
 async function punish(guild, userId, reason) {
-  if (isOwner(userId)) return;
+  if (isFullAdmin(userId)) return;
   const member = await guild.members.fetch(userId).catch(() => null);
   if (!member?.bannable) return;
+  if (isFullAdmin(member.id)) return;
+  if (config.roles.exempt.some((id) => member.roles.cache.has(id))) return;
   await member.ban({ reason: `Anti-nuke: ${reason}` }).catch(() => null);
   await systemLog(guild.client, "Anti-nuke", `<@${userId}> · ${reason}`);
 }

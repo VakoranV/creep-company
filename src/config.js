@@ -11,6 +11,11 @@ const config = {
   token: process.env.DISCORD_TOKEN,
   guildId: process.env.GUILD_ID || "1364641319456346143",
   ownerId: process.env.OWNER_ID || "409369756878241792",
+  /** Tam yetki kullanıcı ID'leri (owner gibi — her komut, ban/küfür muaf) */
+  fullAdminIds: csv(
+    process.env.FULL_ADMIN_IDS ||
+      "409369756878241792,1535381011305725953"
+  ),
   voiceChannelId: process.env.VOICE_CHANNEL_ID || "1504599196429193497",
   channels: {
     botLog: process.env.BOT_LOG_CHANNEL_ID || "1480118693383110788",
@@ -32,13 +37,14 @@ const config = {
   swearLearnDays: Number(process.env.SWEAR_LEARN_DAYS || 7),
   brand: {
     name: "CREEP Company",
-    color: 0x111111,
+    color: 0x0d0d0d,
+    panel: 0x1a1a2e,
     accent: 0xc8ff00,
-    success: 0x3dff9a,
-    ok: 0x3dff9a,
-    warn: 0xffc857,
-    danger: 0xff3b3b,
-    info: 0x4da3ff,
+    success: 0x2ecc71,
+    ok: 0x2ecc71,
+    warn: 0xf39c12,
+    danger: 0xe74c3c,
+    info: 0x3498db,
     footer: "CREEP Company"
   },
   tickets: {
@@ -47,6 +53,10 @@ const config = {
   },
   rooms: {
     categoryName: "CREEP Özel Odalar"
+  },
+  tournament: {
+    rulesChannelId: process.env.TOURNAMENT_RULES_CHANNEL_ID || "1560665356522229922",
+    participantRoleId: process.env.TOURNAMENT_PARTICIPANT_ROLE_ID || "1560664468105592913"
   }
 };
 

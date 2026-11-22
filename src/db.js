@@ -18,7 +18,8 @@ function defaultDb() {
     swearSamples: [],
     swearLearned: [],
     learnStartedAt: Date.now(),
-    health: { lastHeartbeat: null, restarts: 0, lastError: null }
+    health: { lastHeartbeat: null, restarts: 0, lastError: null },
+    tournament: { rulesMessageId: null, rulesChannelId: null, rulesMessageIds: [] }
   };
 }
 

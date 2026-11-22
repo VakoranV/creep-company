@@ -6,7 +6,9 @@ const {
   canUseBot,
   hasFullPower,
   isOwner,
-  isStaffCommandChannel
+  isFullAdmin,
+  isStaffCommandChannel,
+  isProtectedTarget
 } = require("../utils/permissions");
 const { adminLog, botLog, safeReply } = require("../utils/logger");
 const { remaining, resetSwears, getSwearCount } = require("../utils/swearFilter");
@@ -14,6 +16,8 @@ const { getUser, rankOf, xpForLevel } = require("../systems/levels");
 const { sendTicketPanel, addUserToTicket } = require("../systems/tickets");
 const { sendPrivateRoomPanel, addToRoom } = require("../systems/privateRooms");
 const { sendRegistrationPanel, setRegistrationRoles } = require("../systems/registration");
+const { sendHelpPanel, helpMainEmbed, helpComponents, categoryEmbed } = require("../systems/help");
+const { sendValorantRules } = require("../systems/tournament");
 const { startRecording, stopRecording, listRecordings, joinHomeVoice } = require("../systems/voice");
 const { getStatus } = require("../systems/health");
 const { scanGuild } = require("../systems/autoRole");
@@ -23,9 +27,18 @@ function deny(interaction, msg) {
 }
 
 function assertStaffCtx(interaction) {
-  if (isOwner(interaction.user.id)) return true;
+  if (isFullAdmin(interaction.user.id)) return true;
   if (!canUseBot(interaction.member)) return false;
   return isStaffCommandChannel(interaction.channelId, interaction.user.id);
+}
+
+function blockProtected(interaction, targetUser) {
+  if (!targetUser) return false;
+  if (isFullAdmin(targetUser.id)) {
+    deny(interaction, "Bu kullanıcı botta korumalı — işlem yapılamaz.");
+    return true;
+  }
+  return false;
 }
 
 const commandData = [
@@ -197,29 +210,35 @@ const commandData = [
   new SlashCommandBuilder().setName("ses-yenile").setDescription("Sese yeniden bağlan"),
   new SlashCommandBuilder().setName("bot-durum").setDescription("Bot durumu"),
   new SlashCommandBuilder().setName("otorol-tara").setDescription("Oto rol tara"),
-  new SlashCommandBuilder().setName("kurulum").setDescription("Kurulum özeti")
+  new SlashCommandBuilder().setName("kurulum").setDescription("Kurulum özeti"),
+  new SlashCommandBuilder()
+    .setName("turnuva-kurallar")
+    .setDescription("Valorant turnuva kurallarını kanala gönder")
+    .addChannelOption((o) =>
+      o
+        .setName("kanal")
+        .setDescription("Hedef kanal (boş = turnuva kanalı)")
+        .addChannelTypes(ChannelType.GuildText, ChannelType.GuildAnnouncement)
+    )
 ].map((c) => c.toJSON());
 
 function helpEmbed() {
-  return embeds.panelEmbed({
-    title: "CREEP Company — Yardım",
-    description: [
-      "**Moderasyon:** `/ban` `/kick` `/timeout` `/uyar` `/temizle` `/kilitle` `/oda-ac` `/oda-sil`",
-      "**Ticket/Oda:** `/panel` `/ticket-ekle` `/oda-ekle`",
-      "**Topluluk:** `/duyuru` `/seviye` `/siralama`",
-      "**Güvenlik:** `/kufur-bilgi` `/ses-kayit` `/bot-durum`",
-      "",
-      `Komut odası: <#${config.channels.staffCommands}>`,
-      `Küfür hakkı: **${config.swearLimit}** (yapımcı muaf)`
-    ].join("\n")
-  });
+  return helpMainEmbed();
+}
+
+function helpReplyComponents() {
+  return helpComponents(true);
 }
 
 async function handleCommand(interaction) {
   const name = interaction.commandName;
 
   if (name === "yardim" || name === "help") {
-    return safeReply(interaction, { embeds: [helpEmbed()], ephemeral: true });
+    return safeReply(interaction, {
+      embeds: [helpEmbed()],
+      components: helpReplyComponents(),
+      ephemeral: true
+    });
   }
 
   if (name === "seviye") {
@@ -271,6 +290,7 @@ async function handleCommand(interaction) {
 
   if (name === "ban") {
     const user = interaction.options.getUser("uye", true);
+    if (blockProtected(interaction, user)) return;
     const reason = interaction.options.getString("sebep") || "Sebep yok";
     const days = interaction.options.getInteger("mesaj_sil_gun") || 0;
     await interaction.guild.members.ban(user.id, { reason, deleteMessageSeconds: days * 86400 });
@@ -286,6 +306,7 @@ async function handleCommand(interaction) {
 
   if (name === "kick") {
     const user = interaction.options.getUser("uye", true);
+    if (blockProtected(interaction, user)) return;
     const reason = interaction.options.getString("sebep") || "Kick";
     const member = await interaction.guild.members.fetch(user.id);
     await member.kick(reason);
@@ -295,6 +316,7 @@ async function handleCommand(interaction) {
 
   if (name === "timeout") {
     const user = interaction.options.getUser("uye", true);
+    if (blockProtected(interaction, user)) return;
     const minutes = interaction.options.getInteger("dakika", true);
     const member = await interaction.guild.members.fetch(user.id);
     await member.timeout(minutes * 60_000, interaction.options.getString("sebep") || "Timeout");
@@ -440,11 +462,29 @@ async function handleCommand(interaction) {
   if (name === "panel") {
     const tur = interaction.options.getString("tur", true);
     await interaction.deferReply({ ephemeral: true });
+    const labels = {
+      ticket: "🎫 Destek paneli",
+      kayit: "📝 Kayıt paneli",
+      oda: "🔊 Özel oda paneli",
+      yardim: "📚 Yardım paneli"
+    };
     if (tur === "ticket") await sendTicketPanel(interaction.channel);
     if (tur === "kayit") await sendRegistrationPanel(interaction.channel);
     if (tur === "oda") await sendPrivateRoomPanel(interaction.channel);
-    if (tur === "yardim") await interaction.channel.send({ embeds: [helpEmbed()] });
-    return interaction.editReply({ embeds: [embeds.success("Panel", tur)] });
+    if (tur === "yardim") await sendHelpPanel(interaction.channel);
+    return interaction.editReply({
+      embeds: [
+        embeds.success(
+          "Panel kuruldu",
+          [
+            `**${labels[tur] || tur}** bu kanala gönderildi.`,
+            "",
+            "› Eski panel mesajını silmen önerilir",
+            "› Her panel türü için ayrı kanal kullan"
+          ].join("\n")
+        )
+      ]
+    });
   }
 
   if (name === "kayit-rol-ekle") {
@@ -533,8 +573,31 @@ async function handleCommand(interaction) {
     });
   }
 
+  if (name === "turnuva-kurallar") {
+    if (!assertStaffCtx(interaction)) {
+      if (!canUseBot(interaction.member)) return deny(interaction, "Yetkin yok.");
+      return deny(interaction, `Komutları <#${config.channels.staffCommands}> odasında kullan.`);
+    }
+    await interaction.deferReply({ ephemeral: true });
+    const ch =
+      interaction.options.getChannel("kanal") ||
+      (await interaction.client.channels.fetch(config.tournament.rulesChannelId).catch(() => null));
+    if (!ch?.isTextBased?.()) {
+      return interaction.editReply({ content: "Geçerli bir metin kanalı seç." });
+    }
+    const msg = await sendValorantRules(interaction.client, ch.id);
+    return interaction.editReply({
+      embeds: [
+        embeds.success(
+          "Turnuva kuralları gönderildi",
+          `<#${ch.id}>\nMesaj: ${msg.url}\n📖 Tıklayan / emojiye basan → <@&${config.tournament.participantRoleId}>`
+        )
+      ]
+    });
+  }
+
   if (name === "kurulum") {
-    if (!isOwner(interaction.user.id)) return deny(interaction);
+    if (!isFullAdmin(interaction.user.id)) return deny(interaction);
     return safeReply(interaction, {
       embeds: [
         embeds.panelEmbed({
@@ -555,4 +618,4 @@ async function handleCommand(interaction) {
   return deny(interaction, "Bilinmeyen komut.");
 }
 
-module.exports = { commandData, handleCommand, helpEmbed };
+module.exports = { commandData, handleCommand, helpEmbed, categoryEmbed };

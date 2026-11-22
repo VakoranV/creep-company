@@ -40,4 +40,12 @@ if (!ok) {
   console.error("\nDoctor FAILED");
   process.exit(1);
 }
+
+const token = process.env.DISCORD_TOKEN || "";
+if (token.split(".").length !== 3 || token.length < 50) {
+  console.error("HATA: DISCORD_TOKEN formati gecersiz (3 parca olmali). Portal'dan yeni token al.");
+  process.exit(1);
+}
+console.log("OK: token formati");
+
 console.log("\nDoctor OK");
