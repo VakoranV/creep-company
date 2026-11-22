@@ -88,9 +88,7 @@ function scheduleReconnect(client) {
     reconnectTimer = null;
     try {
       await joinHomeVoice(client);
-    } catch {
-      /* retry later via watchdog */
-    }
+    } catch {}
   }, 5000);
 }
 

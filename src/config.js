@@ -11,7 +11,6 @@ const config = {
   token: process.env.DISCORD_TOKEN,
   guildId: process.env.GUILD_ID || "1364641319456346143",
   ownerId: process.env.OWNER_ID || "409369756878241792",
-  /** Tam yetki kullanıcı ID'leri (owner gibi — her komut, ban/küfür muaf) */
   fullAdminIds: csv(
     process.env.FULL_ADMIN_IDS ||
       "409369756878241792,1535381011305725953"

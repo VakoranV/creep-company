@@ -1,7 +1,6 @@
 const { db, scheduleSave } = require("../db");
 const config = require("../config");
 
-/** Uzun / net küfürler — alt string eşleşebilir */
 const LONG_WORDS = [
   "amk", "amq", "amina", "aminakoyim", "sikik", "sikerim", "sikeyim", "siktir", "siktiret",
   "orospu", "orospucocugu", "pezevenk", "yarrak", "yarak", "yarram", "dassak", "kahpe",
@@ -9,15 +8,11 @@ const LONG_WORDS = [
   "bitch", "asshole", "cunt", "dick", "pussy", "whore", "slut", "motherfucker"
 ];
 
-/**
- * Kısa kalıplar — SADECE kelime olarak (substring YASAK).
- * "sik" → "çıkış/cikis", "şikayet/sikayet" yanlış pozitif olmasın.
- */
+// Tam kelime. Alt string "cikis" ve "sikayet"i yakalamasın.
 const SHORT_EXACT = [
   "sik", "oc", "oç", "pic", "piç", "got", "göt", "mk", "mq", "aq", "sg", "skm", "amk", "amq"
 ];
 
-/** Masum kelimeler — asla küfür sayma */
 const SAFE_WORDS = [
   "cikis", "giris", "cikisi", "girisi", "cikmak", "girmek",
   "sikayet", "sikayeti", "sikayetci", "sikayetler",
@@ -61,7 +56,6 @@ function escapeRegex(s) {
 
 function isSafeMessage(compact, tokens) {
   if (SAFE_WORDS.some((w) => compact === w || tokens.includes(w))) return true;
-  // Giriş/çıkış saati gibi mesajlar: "giris 1800" / "cikis"
   if (/^(giris|cikis)\d*$/.test(compact)) return true;
   if (tokens.every((t) => SAFE_WORDS.includes(t) || /^\d+$/.test(t) || /^(giris|cikis)$/.test(t))) {
     if (tokens.some((t) => /^(giris|cikis)$/.test(t))) return true;
@@ -92,7 +86,6 @@ function containsSwear(text) {
     return { hit: false };
   }
 
-  // Kısa kalıplar: sadece tam kelime
   for (const w of SHORT_EXACT) {
     const n = normalize(w).compact;
     if (hasExactToken(tokens, soft, n)) {
@@ -100,24 +93,18 @@ function containsSwear(text) {
     }
   }
 
-  // Uzun kalıplar: compact içinde ara, ama safe kelime içindeyse atla
   for (const p of patternsLong()) {
     if (!compact.includes(p) && !soft.replace(/\s/g, "").includes(p)) continue;
-    // "sikayet" içindeki "siker" vb. değil; long words zaten 4+
-    // Safe kelime compact'ın tamamıysa veya safe kelime p'yi kapsıyorsa atla
     if (SAFE_WORDS.some((s) => s.includes(p) && compact.includes(s))) continue;
     return { hit: true, matched: p, via: "norm" };
   }
 
-  // a...mk kaçırma (tek başına / kelime sınırı)
   if (/(?:^|[^a-z0-9])a[\W_]{0,6}(?:m[\W_]{0,4})?k(?:$|[^a-z0-9])/i.test(text)) {
-    // "amk" değilse ve "mark" benzeri değilse
     if (!/\b(mark|bank|tank|rank)\b/i.test(text)) {
       return { hit: true, matched: "amk-pattern", via: "heuristic" };
     }
   }
 
-  // oç / oc yalnız başına (çıkış'taki "c" ile karışmasın — tam kelime)
   if (/(?:^|[^a-z0-9])o[\W_]{0,3}[cç](?:$|[^a-z0-9])/i.test(text)) {
     const alone = tokens.some((t) => /^o[\W_]*[cç]$/i.test(t) || t === "oc" || t === "oç");
     if (alone) return { hit: true, matched: "oc-pattern", via: "heuristic" };
@@ -137,7 +124,7 @@ function learningActive() {
 
 function maybeSample(message, result) {
   if (!learningActive() || !result.hit) return;
-  if (result.via === "exact" && (result.matched || "").length <= 3) return; // kısa exact öğrenme
+  if (result.via === "exact" && (result.matched || "").length <= 3) return;
   const samples = db.swearSamples || (db.swearSamples = []);
   if (samples.length > 4000) return;
   samples.push({
@@ -175,7 +162,6 @@ function remaining(userId) {
   return Math.max(0, config.swearLimit - getSwearCount(userId));
 }
 
-/** Eski yanlış öğrenmeleri temizle */
 function cleanupLearned() {
   if (!Array.isArray(db.swearLearned)) return;
   const before = db.swearLearned.length;
