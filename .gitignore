@@ -1,6 +1,11 @@
 .env
+.env.*
+!.env.example
+*.bak
+*.bak-before-token
 node_modules/
 data/
+recordings/
 logs/*.log
 !logs/.gitkeep
 npm-debug.log*

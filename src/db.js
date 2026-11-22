@@ -32,12 +32,16 @@ function ensure() {
 
 function load() {
   ensure();
+  const raw = fs.readFileSync(dbPath, "utf8");
   try {
-    return { ...defaultDb(), ...JSON.parse(fs.readFileSync(dbPath, "utf8")) };
-  } catch {
-    const fresh = defaultDb();
-    fs.writeFileSync(dbPath, JSON.stringify(fresh, null, 2), "utf8");
-    return fresh;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      throw new Error("kok nesne degil");
+    }
+    return { ...defaultDb(), ...parsed };
+  } catch (err) {
+    console.error("database.json okunamadi, dosya degistirilmedi:", err.message);
+    process.exit(1);
   }
 }
 

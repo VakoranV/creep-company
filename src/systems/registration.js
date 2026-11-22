@@ -6,9 +6,10 @@ const {
 } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
-const { panelEmbed, success, section, LINE } = require("../utils/embeds");
-const { adminLog, botLog } = require("../utils/logger");
+const { panelEmbed, success, decorate, section } = require("../utils/embeds");
+const { adminLog, botLog, shape } = require("../utils/logger");
 const { canUseBot, hasFullPower } = require("../utils/permissions");
+const { roleIsDangerous } = require("../utils/safety");
 
 function registrationComponents() {
   const roles = db.registration.roles || [];
@@ -17,9 +18,8 @@ function registrationComponents() {
       new ActionRowBuilder().addComponents(
         new ButtonBuilder()
           .setCustomId("reg:noop")
-          .setLabel("Kayıt rolleri henüz ayarlanmadı")
+          .setLabel("Kayıt rolleri henüz yok")
           .setStyle(ButtonStyle.Secondary)
-          .setEmoji("⚙️")
           .setDisabled(true)
       )
     ];
@@ -32,15 +32,14 @@ function registrationComponents() {
     new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId(`reg:pick:${idx}`)
-        .setPlaceholder(idx === 0 ? "📝 Kayıt rolünü seç…" : `📝 Kayıt rolleri (${idx + 1})`)
+        .setPlaceholder(idx === 0 ? "Rolünü seç" : `Roller ${idx + 1}`)
         .setMinValues(1)
         .setMaxValues(1)
         .addOptions(
           chunk.map((r) => ({
-            label: r.label.slice(0, 100),
+            label: String(r.label || "Rol").slice(0, 100),
             value: r.roleId,
-            description: (r.description || "Kayıt rolü").slice(0, 100),
-            emoji: "🏷️"
+            description: (r.description || "Kayıt rolü").slice(0, 100)
           }))
         )
     )
@@ -50,38 +49,23 @@ function registrationComponents() {
 function registrationPanelEmbed() {
   const roleCount = (db.registration.roles || []).length;
   return panelEmbed({
-    title: "📝 Sunucu Kayıt Paneli",
-    subtitle: "Hoş geldin — topluluğa katıl",
+    title: "Kayıt",
     description: [
-      "Sunucuda tam erişim ve doğru kanallar için **kayıt rolünü** seç.",
+      "Menüden rolünü seç. Aynı gruptaki eski rol kalkar.",
       "",
-      section("Adımlar", [
-        "Aşağıdaki menüden sana uygun rolü seç",
-        "Rol otomatik verilir",
-        "Yanlış seçim yaptıysan yetkiliye ticket aç"
+      section("Not", [
+        "Yanlış seçersen destek talebi aç",
+        "Yetkili olmak için destek panelindeki başvuru butonu"
       ]),
       "",
-      section("Yetkili olmak ister misin?", [
-        "Ticket panelinde **Yetkili Başvurusu** butonunu kullan",
-        "Başvurunu ciddi ve eksiksiz yaz"
-      ]),
-      "",
-      roleCount > 0
-        ? `**Tanımlı kayıt rolü:** \`${roleCount}\` adet`
-        : "*Yetkili henüz kayıt rollerini tanımlamadı.*"
-    ].join("\n"),
-    fields: [
-      { name: "✅ Otomatik", value: "Üye rolü de verilir", inline: true },
-      { name: "🎫 Destek", value: "Ticket paneli", inline: true },
-      { name: "📋 Grup", value: "Aynı grupta tek rol", inline: true }
-    ],
-    footerLine: `\n${LINE}\n*Kayıt sonrası kuralları okuduğunu kabul etmiş sayılırsın.*`
+      roleCount ? `${roleCount} rol tanımlı.` : "Henüz rol tanımlanmadı."
+    ].join("\n")
   });
 }
 
 async function sendRegistrationPanel(channel) {
   const msg = await channel.send({
-    embeds: [registrationPanelEmbed()],
+    ...decorate(registrationPanelEmbed(), "welcome"),
     components: registrationComponents()
   });
   db.registration.channelId = channel.id;
@@ -92,9 +76,16 @@ async function sendRegistrationPanel(channel) {
 
 async function setRegistrationRoles(interaction, roleEntries) {
   if (!hasFullPower(interaction.member) && !canUseBot(interaction.member)) {
-    return interaction.reply({ content: "Yetkin yok.", ephemeral: true });
+    return interaction.reply(shape({ content: "Yetkin yok.", ephemeral: true }));
   }
-  db.registration.roles = roleEntries;
+  const guild = interaction.guild;
+  const safeEntries = [];
+  for (const entry of roleEntries) {
+    const role = guild.roles.cache.get(entry.roleId) || (await guild.roles.fetch(entry.roleId).catch(() => null));
+    if (role && roleIsDangerous(role)) continue;
+    safeEntries.push(entry);
+  }
+  db.registration.roles = safeEntries;
   scheduleSave();
 
   if (db.registration.channelId && db.registration.messageId) {
@@ -102,7 +93,7 @@ async function setRegistrationRoles(interaction, roleEntries) {
       const ch = await interaction.client.channels.fetch(db.registration.channelId);
       const msg = await ch.messages.fetch(db.registration.messageId);
       await msg.edit({
-        embeds: [registrationPanelEmbed()],
+        ...decorate(registrationPanelEmbed(), "welcome"),
         components: registrationComponents()
       });
     } catch {
@@ -110,11 +101,13 @@ async function setRegistrationRoles(interaction, roleEntries) {
     }
   }
 
-  await adminLog(interaction.client, "Kayıt rolleri", `${interaction.user} · ${roleEntries.length} rol`);
-  return interaction.reply({
-    embeds: [success("Kayıt paneli güncellendi", `${roleEntries.length} rol menüye eklendi.`)],
-    ephemeral: true
-  });
+  await adminLog(interaction.client, "Kayıt rolleri", `${interaction.user} · ${safeEntries.length} rol`);
+  return interaction.reply(
+    shape({
+      embeds: [success("Kayıt güncellendi", `${safeEntries.length} rol menüde.`)],
+      ephemeral: true
+    })
+  );
 }
 
 async function handleRegistrationSelect(interaction) {
@@ -123,7 +116,12 @@ async function handleRegistrationSelect(interaction) {
   const roleId = interaction.values[0];
   const entry = (db.registration.roles || []).find((r) => r.roleId === roleId);
   if (!entry) {
-    await interaction.reply({ content: "Rol bulunamadı.", ephemeral: true });
+    await interaction.reply(shape({ content: "Rol bulunamadı.", ephemeral: true }));
+    return true;
+  }
+  const role = interaction.guild.roles.cache.get(roleId);
+  if (!role || roleIsDangerous(role)) {
+    await interaction.reply(shape({ content: "Bu rol verilemez.", ephemeral: true }));
     return true;
   }
 
@@ -143,19 +141,12 @@ async function handleRegistrationSelect(interaction) {
 
   await botLog(interaction.client, "Kayıt tamamlandı", `${member} → <@&${roleId}>`);
 
-  await interaction.reply({
-    embeds: [
-      success(
-        "Kayıt başarılı",
-        [
-          `Rolün verildi: <@&${roleId}>`,
-          "",
-          "Sunucumuza hoş geldin. İyi eğlenceler."
-        ].join("\n")
-      )
-    ],
-    ephemeral: true
-  });
+  await interaction.reply(
+    shape({
+      embeds: [success("Kayıt tamam", `Rol: <@&${roleId}>`)],
+      ephemeral: true
+    })
+  );
   return true;
 }
 

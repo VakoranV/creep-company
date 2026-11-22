@@ -1,5 +1,16 @@
+const { MessageFlags } = require("discord.js");
 const config = require("../config");
 const { logEmbed } = require("./embeds");
+
+function shape(options = {}) {
+  const opts = { ...options };
+  if (opts.ephemeral) {
+    opts.flags = MessageFlags.Ephemeral;
+    delete opts.ephemeral;
+  }
+  if (!opts.allowedMentions) opts.allowedMentions = { parse: ["users"] };
+  return opts;
+}
 
 function normalizeArgs(titleOrPayload, description, fields) {
   if (typeof titleOrPayload === "object" && titleOrPayload !== null) {
@@ -41,12 +52,13 @@ async function systemLog(client, a, b, c) {
 }
 
 async function safeReply(interaction, options) {
+  const opts = shape(options);
   try {
-    if (interaction.replied || interaction.deferred) return interaction.followUp(options);
-    return interaction.reply(options);
+    if (interaction.replied || interaction.deferred) return interaction.followUp(opts);
+    return interaction.reply(opts);
   } catch (err) {
     console.error("[safeReply]", err.message);
   }
 }
 
-module.exports = { sendLog, botLog, adminLog, voiceLog, systemLog, safeReply };
+module.exports = { sendLog, botLog, adminLog, voiceLog, systemLog, safeReply, shape };

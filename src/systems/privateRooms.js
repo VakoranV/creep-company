@@ -7,9 +7,10 @@ const {
 } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
-const { panelEmbed, success, danger, section, LINE } = require("../utils/embeds");
-const { voiceLog } = require("../utils/logger");
+const { panelEmbed, success, danger, section, decorate } = require("../utils/embeds");
+const { voiceLog, shape } = require("../utils/logger");
 const { canUseBot } = require("../utils/permissions");
+const { cooldown } = require("../utils/safety");
 
 async function ensureCat(guild) {
   let cat = guild.channels.cache.find(
@@ -26,49 +27,27 @@ async function ensureCat(guild) {
 
 function roomPanelEmbed() {
   return panelEmbed({
-    title: "🔊 Özel Ses Odası",
-    subtitle: "Kişisel ses alanın — sadece sen ve davetlilerin",
+    title: "Özel oda",
     description: [
-      "Arkadaşlarınla konuşmak, oyun oynamak veya toplantı yapmak için **kendi ses odanı** oluştur.",
+      "Sana ait bir ses kanalı açılır. Görmeyen giremez.",
       "",
-      section("Nasıl çalışır?", [
-        "**Oda Oluştur** — sana özel ses kanalı açılır",
-        "Oda varsayılan olarak gizlidir (herkes göremez)",
-        "`/oda-ekle` ile arkadaşını davet et",
-        "İşin bitince **Odamı Sil** ile kapat"
+      section("Kullanım", [
+        "Oda oluştur",
+        "Arkadaşını `/oda-ekle` ile al",
+        "Bitince odamı sil"
       ]),
       "",
-      section("Kurallar", [
-        "Kişi başına **1 aktif oda**",
-        "Odayı kötüye kullanma (spam, taciz)",
-        "Yetkililer gerektiğinde müdahale edebilir"
-      ]),
-      "",
-      `**Log:** <#${config.channels.voiceLog}>`
-    ].join("\n"),
-    fields: [
-      { name: "👤 Sahip", value: "Sen yönetirsin", inline: true },
-      { name: "➕ Davet", value: "`/oda-ekle`", inline: true },
-      { name: "🗑️ Sil", value: "Alttaki kırmızı buton", inline: true }
-    ],
-    footerLine: `\n${LINE}\n*Oda adın kullanıcı adına göre otomatik oluşturulur.*`
+      "Kişi başı bir oda."
+    ].join("\n")
   });
 }
 
 async function sendPrivateRoomPanel(channel) {
   const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder()
-      .setCustomId("room:create")
-      .setLabel("Oda Oluştur")
-      .setStyle(ButtonStyle.Primary)
-      .setEmoji("🔊"),
-    new ButtonBuilder()
-      .setCustomId("room:delete")
-      .setLabel("Odamı Sil")
-      .setStyle(ButtonStyle.Danger)
-      .setEmoji("🗑️")
+    new ButtonBuilder().setCustomId("room:create").setLabel("Oda oluştur").setStyle(ButtonStyle.Primary),
+    new ButtonBuilder().setCustomId("room:delete").setLabel("Odamı sil").setStyle(ButtonStyle.Danger)
   );
-  return channel.send({ embeds: [roomPanelEmbed()], components: [row] });
+  return channel.send({ ...decorate(roomPanelEmbed(), "welcome"), components: [row] });
 }
 
 async function createPrivateRoom(interaction) {
@@ -76,17 +55,21 @@ async function createPrivateRoom(interaction) {
     (r) => r.ownerId === interaction.user.id && r.active
   );
   if (existing) {
-    return interaction.reply({
-      embeds: [
-        panelEmbed({
-          title: "⚠️ Zaten odan var",
-          description: `Aktif odan: <#${existing.channelId}>\nYeni oda açmadan önce mevcut odanı sil.`,
-          color: config.brand.warn
-        })
-      ],
-      ephemeral: true
-    });
+    return interaction.reply(
+      shape({
+        embeds: [
+          panelEmbed({
+            title: "Odan zaten açık",
+            description: `Önce bunu kapat: <#${existing.channelId}>`,
+            color: config.brand.warn
+          })
+        ],
+        ephemeral: true
+      })
+    );
   }
+  const wait = cooldown(`room:${interaction.user.id}`, 10000);
+  if (wait) return interaction.reply(shape({ content: `${wait} sn bekle.`, ephemeral: true }));
 
   const cat = await ensureCat(interaction.guild);
   const name = `ozel-${interaction.user.username}`.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 90);
@@ -132,20 +115,12 @@ async function createPrivateRoom(interaction) {
 
   await voiceLog(interaction.client, "Özel oda açıldı", `${interaction.user} → <#${channel.id}>`);
 
-  return interaction.reply({
-    embeds: [
-      success(
-        "Özel odan hazır",
-        [
-          `Kanal: <#${channel.id}>`,
-          "",
-          "› Sese gir ve arkadaşlarını `/oda-ekle` ile davet et",
-          "› Bitince panelden **Odamı Sil** kullan"
-        ].join("\n")
-      )
-    ],
-    ephemeral: true
-  });
+  return interaction.reply(
+    shape({
+      embeds: [success("Oda açıldı", `Kanal: <#${channel.id}>\nDavet: \`/oda-ekle\``)],
+      ephemeral: true
+    })
+  );
 }
 
 async function deleteOwnRoom(interaction) {
@@ -153,10 +128,9 @@ async function deleteOwnRoom(interaction) {
     (r) => r.ownerId === interaction.user.id && r.active
   );
   if (!room) {
-    return interaction.reply({
-      embeds: [danger("Oda yok", "Silinecek aktif özel odan bulunmuyor.")],
-      ephemeral: true
-    });
+    return interaction.reply(
+      shape({ embeds: [danger("Oda yok", "Açık özel odan bulunmuyor.")], ephemeral: true })
+    );
   }
 
   const ch = await interaction.guild.channels.fetch(room.channelId).catch(() => null);
@@ -166,10 +140,7 @@ async function deleteOwnRoom(interaction) {
 
   await voiceLog(interaction.client, "Özel oda silindi", `${interaction.user} odasını kapattı.`);
 
-  return interaction.reply({
-    embeds: [danger("Oda kapatıldı", "Özel ses odan başarıyla silindi.")],
-    ephemeral: true
-  });
+  return interaction.reply(shape({ embeds: [danger("Oda kapandı", "Ses kanalın silindi.")], ephemeral: true }));
 }
 
 async function addToRoom(interaction, user) {
@@ -182,23 +153,24 @@ async function addToRoom(interaction, user) {
     );
   }
   if (!room) {
-    return interaction.reply({
-      embeds: [danger("Oda bulunamadı", "Önce panelden oda oluştur veya aktif odan olduğundan emin ol.")],
-      ephemeral: true
-    });
+    return interaction.reply(
+      shape({ embeds: [danger("Oda yok", "Önce panelden oda aç.")], ephemeral: true })
+    );
   }
 
   const ch = await interaction.guild.channels.fetch(room.channelId).catch(() => null);
   if (!ch) {
-    return interaction.reply({ embeds: [danger("Hata", "Ses kanalı artık mevcut değil.")], ephemeral: true });
+    return interaction.reply(shape({ embeds: [danger("Kanal yok", "Ses kanalı durmuyor.")], ephemeral: true }));
   }
 
   await ch.permissionOverwrites.edit(user.id, { ViewChannel: true, Connect: true, Speak: true });
 
-  return interaction.reply({
-    embeds: [success("Davet edildi", `${user} artık <#${ch.id}> odasına girebilir.`)],
-    ephemeral: true
-  });
+  return interaction.reply(
+    shape({
+      embeds: [success("Davet edildi", `${user} artık <#${ch.id}> kanalına girebilir.`)],
+      ephemeral: true
+    })
+  );
 }
 
 async function handleRoomInteraction(interaction) {

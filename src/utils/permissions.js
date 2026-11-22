@@ -49,6 +49,33 @@ function isProtectedTarget(memberOrId) {
   return false;
 }
 
+function canPunish(actor, target) {
+  if (!actor || !target) return false;
+  if (String(target.id) === String(actor.id)) return false;
+  if (target.user?.bot && target.id === actor.guild?.members?.me?.id) return false;
+  if (isFullAdmin(target.id)) return false;
+  if (isFullAdmin(actor.id)) return true;
+  if (hasExemptRole(target)) return false;
+  return actor.roles.highest.comparePositionTo(target.roles.highest) > 0;
+}
+
+function botOutranks(guild, target) {
+  const me = guild?.members?.me;
+  if (!me || !target?.roles?.highest) return false;
+  return me.roles.highest.comparePositionTo(target.roles.highest) > 0;
+}
+
+function canAssignRole(actor, role) {
+  const { roleIsDangerous } = require("./safety");
+  if (!actor || !role) return false;
+  if (role.id === actor.guild.id) return false;
+  const me = actor.guild.members.me;
+  if (!me || role.position >= me.roles.highest.position) return false;
+  if (isFullAdmin(actor.id)) return !role.managed;
+  if (roleIsDangerous(role)) return false;
+  return role.position < actor.roles.highest.position;
+}
+
 module.exports = {
   isOwner,
   isFullAdmin,
@@ -58,5 +85,8 @@ module.exports = {
   hasFullPower,
   isStaffCommandChannel,
   canBypassSwearLimit,
-  isProtectedTarget
+  isProtectedTarget,
+  canPunish,
+  botOutranks,
+  canAssignRole
 };

@@ -5,88 +5,41 @@ const {
   ButtonStyle
 } = require("discord.js");
 const config = require("../config");
-const { panelEmbed, section, LINE } = require("../utils/embeds");
+const { panelEmbed, section, decorate } = require("../utils/embeds");
 const { canUseBot } = require("../utils/permissions");
+const { shape } = require("../utils/logger");
 
 const HELP_SELECT = "help:category";
 
 function helpMainEmbed() {
   return panelEmbed({
-    title: "📚 Komut & Sistem Rehberi",
-    subtitle: "CREEP Company resmi bot paneli",
+    title: "Yardım",
     description: [
-      "Sunucunun moderasyon, destek ve topluluk sistemlerine buradan ulaşabilirsin.",
+      "Kategori seç. Yetkili komutları sadece yetkili kanalında çalışır.",
       "",
-      section("Nasıl kullanılır?", [
-        "Aşağıdaki menüden kategori seç",
-        "Detaylar sana özel mesaj olarak gelir",
-        "Yetkili komutları yalnızca yetkili kanalında çalışır"
-      ]),
-      "",
-      `**Yetkili komut odası:** <#${config.channels.staffCommands}>`,
-      `**Küfür hakkı:** \`${config.swearLimit}\` (yapımcı muaf)`
+      `Komut odası: <#${config.channels.staffCommands}>`,
+      `Küfür hakkı: ${config.swearLimit}`
     ].join("\n"),
     fields: [
-      {
-        name: "🎫 Destek",
-        value: "Ticket · Yetkili başvurusu · Özel oda",
-        inline: true
-      },
-      {
-        name: "🛡️ Güvenlik",
-        value: "Küfür filtresi · Anti-nuke · Loglar",
-        inline: true
-      },
-      {
-        name: "📈 Topluluk",
-        value: "Seviye · Duyuru · Kayıt",
-        inline: true
-      }
-    ],
-    footerLine: `\n${LINE}\n*Sorun yaşarsan ticket aç veya yetkiliye yaz.*`
+      { name: "Destek", value: "Talep, başvuru, özel oda", inline: true },
+      { name: "Güvenlik", value: "Küfür filtresi, anti-nuke", inline: true },
+      { name: "Topluluk", value: "Seviye, duyuru, kayıt", inline: true }
+    ]
   });
 }
 
 function helpSelectRow(includeStaff = true) {
   const options = [
-    {
-      label: "Moderasyon",
-      value: "mod",
-      description: "Ban, kick, timeout, uyarı, kanal",
-      emoji: "🛡️"
-    },
-    {
-      label: "Ticket & Özel Oda",
-      value: "ticket",
-      description: "Destek, başvuru, ses odası",
-      emoji: "🎫"
-    },
-    {
-      label: "Topluluk",
-      value: "community",
-      description: "Seviye, duyuru, kayıt",
-      emoji: "📈"
-    },
-    {
-      label: "Güvenlik & Kurallar",
-      value: "security",
-      description: "Küfür limiti, koruma",
-      emoji: "🔒"
-    }
+    { label: "Moderasyon", value: "mod", description: "Ban, kick, timeout, uyarı" },
+    { label: "Destek ve oda", value: "ticket", description: "Talep, başvuru, ses odası" },
+    { label: "Topluluk", value: "community", description: "Seviye, duyuru, kayıt" },
+    { label: "Güvenlik", value: "security", description: "Küfür limiti, koruma" }
   ];
   if (includeStaff) {
-    options.push({
-      label: "Yetkili Komutları",
-      value: "staff",
-      description: "Tam yetkili paneli",
-      emoji: "👑"
-    });
+    options.push({ label: "Yetkili", value: "staff", description: "Panel ve ek komutlar" });
   }
   return new ActionRowBuilder().addComponents(
-    new StringSelectMenuBuilder()
-      .setCustomId(HELP_SELECT)
-      .setPlaceholder("📂 Kategori seç…")
-      .addOptions(options)
+    new StringSelectMenuBuilder().setCustomId(HELP_SELECT).setPlaceholder("Kategori seç").addOptions(options)
   );
 }
 
@@ -94,11 +47,7 @@ function helpComponents(includeStaff = true) {
   const rows = [helpSelectRow(includeStaff)];
   rows.push(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder()
-        .setCustomId("help:refresh")
-        .setLabel("Yenile")
-        .setStyle(ButtonStyle.Secondary)
-        .setEmoji("🔄")
+      new ButtonBuilder().setCustomId("help:refresh").setLabel("Yenile").setStyle(ButtonStyle.Secondary)
     )
   );
   return rows;
@@ -107,7 +56,7 @@ function helpComponents(includeStaff = true) {
 function categoryEmbed(key) {
   const maps = {
     mod: {
-      title: "🛡️ Moderasyon Komutları",
+      title: "Moderasyon",
       body: [
         section("Ceza", [
           "`/ban` — Kalıcı ban",
@@ -131,7 +80,7 @@ function categoryEmbed(key) {
       ].join("\n")
     },
     ticket: {
-      title: "🎫 Ticket & Özel Oda",
+      title: "Destek ve oda",
       body: [
         section("Destek paneli", [
           "Menüden tür seç → özel kanal açılır",
@@ -157,7 +106,7 @@ function categoryEmbed(key) {
       ].join("\n")
     },
     community: {
-      title: "📈 Topluluk",
+      title: "Topluluk",
       body: [
         section("Seviye", [
           "`/seviye` — XP ve seviye bilgisi",
@@ -178,7 +127,7 @@ function categoryEmbed(key) {
       ].join("\n")
     },
     security: {
-      title: "🔒 Güvenlik & Kurallar",
+      title: "Güvenlik",
       body: [
         section("Küfür filtresi", [
           `Herkesin **${config.swearLimit} hak** vardır`,
@@ -202,7 +151,7 @@ function categoryEmbed(key) {
       ].join("\n")
     },
     staff: {
-      title: "👑 Yetkili Komutları",
+      title: "Yetkili",
       body: [
         `Komutlar **yalnızca** <#${config.channels.staffCommands}> kanalında kullanılır.`,
         "",
@@ -233,7 +182,7 @@ function categoryEmbed(key) {
 
 async function sendHelpPanel(channel) {
   return channel.send({
-    embeds: [helpMainEmbed()],
+    ...decorate(helpMainEmbed(), "help"),
     components: helpComponents(true)
   });
 }
@@ -242,26 +191,25 @@ async function handleHelpInteraction(interaction) {
   if (interaction.isStringSelectMenu() && interaction.customId === HELP_SELECT) {
     const key = interaction.values[0];
     if (key === "staff" && !canUseBot(interaction.member)) {
-      return interaction.reply({
-        embeds: [
-          panelEmbed({
-            title: "👑 Yetkili Komutları",
-            description: "Bu bölüm yalnızca yetkililere açıktır.\nYetkili rolün yoksa ticket ile başvurabilirsin.",
-            color: config.brand.warn
-          })
-        ],
-        ephemeral: true
-      });
+      return interaction.reply(
+        shape({
+          embeds: [
+            panelEmbed({
+              title: "Yetkili",
+              description: "Bu bölüm yetkililere açık.",
+              color: config.brand.warn
+            })
+          ],
+          ephemeral: true
+        })
+      );
     }
-    return interaction.reply({
-      embeds: [categoryEmbed(key)],
-      ephemeral: true
-    });
+    return interaction.reply(shape({ embeds: [categoryEmbed(key)], ephemeral: true }));
   }
 
   if (interaction.isButton() && interaction.customId === "help:refresh") {
     await interaction.update({
-      embeds: [helpMainEmbed()],
+      ...decorate(helpMainEmbed(), "help"),
       components: helpComponents(true)
     });
     return true;

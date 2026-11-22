@@ -1,7 +1,7 @@
 module.exports = {
   apps: [
     {
-      name: "creep-manager",
+      name: "creep-company",
       script: "src/index.js",
       cwd: __dirname,
       instances: 1,
@@ -9,16 +9,16 @@ module.exports = {
       autorestart: true,
       watch: false,
       max_memory_restart: "512M",
-      time: true,
+      min_uptime: "10s",
+      max_restarts: 20,
+      restart_delay: 5000,
       env: {
         NODE_ENV: "production"
       },
-      error_file: "./logs/error.log",
-      out_file: "./logs/output.log",
+      error_file: "logs/pm2-error.log",
+      out_file: "logs/pm2-out.log",
       merge_logs: true,
-      restart_delay: 5000,
-      max_restarts: 20,
-      min_uptime: "10s"
+      time: true
     }
   ]
 };

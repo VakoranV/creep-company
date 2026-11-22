@@ -1,17 +1,15 @@
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
-const { panelEmbed } = require("../utils/embeds");
-const { adminLog, botLog } = require("../utils/logger");
+const { panelEmbed, decorate } = require("../utils/embeds");
+const { adminLog, botLog, shape } = require("../utils/logger");
 
 const BOOK_EMOJI = "📖";
-const RULES_TITLE = "🎮 VALORANT TURNUVA KURALLARI";
+const RULES_TITLE = "Valorant turnuva kuralları";
 
 function rulesEmbed() {
   return panelEmbed({
     title: RULES_TITLE,
-    subtitle: "Creep E-Spor · Resmi turnuva kuralları",
-    color: 0xfd4556,
     fields: [
       {
         name: "1. Genel Kurallar",
@@ -75,12 +73,10 @@ function rulesEmbed() {
       },
       {
         name: "Organizasyon",
-        value: "**Creep E-Spor** ve **Dijital Sporlar Derneği**\n\nTüm katılımcılara başarılar dileriz. **GG!** 🦌"
+        value: "Creep E-Spor ve Dijital Sporlar Derneği"
       }
     ],
-    footerLine:
-      "\n▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬\n" +
-      `📖 **Kuralları okudum, kabul ediyorum** — katılımcı rolü için **kitap emojisine** (${BOOK_EMOJI}) basınız.`
+    footerLine: "Katılımcı rolü için butona bas veya mesajdaki kitap tepkisine tıkla."
   });
 }
 
@@ -90,7 +86,6 @@ function acceptButtonRow() {
       .setCustomId("tournament:accept")
       .setLabel("Kuralları kabul ediyorum")
       .setStyle(ButtonStyle.Success)
-      .setEmoji(BOOK_EMOJI)
   );
 }
 
@@ -125,10 +120,9 @@ async function sendValorantRules(client, channelId = config.tournament.rulesChan
   }
 
   const msg = await channel.send({
-    content: "||@everyone||",
-    embeds: [rulesEmbed()],
+    ...decorate(rulesEmbed(), "tournament"),
     components: [acceptButtonRow()],
-    allowedMentions: { parse: ["everyone"] }
+    allowedMentions: { parse: [] }
   });
 
   try {
@@ -187,21 +181,25 @@ async function handleTournamentReaction(reaction, user) {
 async function handleTournamentButton(interaction) {
   if (interaction.customId !== "tournament:accept") return false;
   if (!isTournamentRulesMessage(interaction.message.id)) {
-    await interaction.reply({ content: "Bu mesaj aktif turnuva kaydı değil.", ephemeral: true });
+    await interaction.reply(shape({ content: "Bu mesaj aktif turnuva kaydı değil.", ephemeral: true }));
     return true;
   }
 
   const result = await handleTournamentAccept(interaction.member);
   if (result?.already) {
-    await interaction.reply({
-      content: `Zaten katılımcı rolün var: <@&${config.tournament.participantRoleId}>`,
-      ephemeral: true
-    });
+    await interaction.reply(
+      shape({
+        content: `Katılımcı rolün zaten var: <@&${config.tournament.participantRoleId}>`,
+        ephemeral: true
+      })
+    );
   } else {
-    await interaction.reply({
-      content: `Kuralları kabul ettin. Rol verildi: <@&${config.tournament.participantRoleId}>`,
-      ephemeral: true
-    });
+    await interaction.reply(
+      shape({
+        content: `Rol verildi: <@&${config.tournament.participantRoleId}>`,
+        ephemeral: true
+      })
+    );
   }
   return true;
 }

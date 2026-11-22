@@ -1,22 +1,24 @@
-const { SlashCommandBuilder, ChannelType } = require("discord.js");
+const { SlashCommandBuilder, ChannelType, MessageFlags } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
 const embeds = require("../utils/embeds");
 const {
   canUseBot,
   hasFullPower,
-  isOwner,
   isFullAdmin,
   isStaffCommandChannel,
-  isProtectedTarget
+  canPunish,
+  botOutranks,
+  canAssignRole
 } = require("../utils/permissions");
+const { clip, cooldown, isSnowflake, channelName, isCriticalChannel, roleIsDangerous } = require("../utils/safety");
 const { adminLog, botLog, safeReply } = require("../utils/logger");
 const { remaining, resetSwears, getSwearCount } = require("../utils/swearFilter");
 const { getUser, rankOf, xpForLevel } = require("../systems/levels");
 const { sendTicketPanel, addUserToTicket } = require("../systems/tickets");
 const { sendPrivateRoomPanel, addToRoom } = require("../systems/privateRooms");
 const { sendRegistrationPanel, setRegistrationRoles } = require("../systems/registration");
-const { sendHelpPanel, helpMainEmbed, helpComponents, categoryEmbed } = require("../systems/help");
+const { sendHelpPanel, helpMainEmbed, helpComponents } = require("../systems/help");
 const { sendValorantRules } = require("../systems/tournament");
 const { startRecording, stopRecording, listRecordings, joinHomeVoice } = require("../systems/voice");
 const { getStatus } = require("../systems/health");
@@ -32,13 +34,42 @@ function assertStaffCtx(interaction) {
   return isStaffCommandChannel(interaction.channelId, interaction.user.id);
 }
 
-function blockProtected(interaction, targetUser) {
-  if (!targetUser) return false;
-  if (isFullAdmin(targetUser.id)) {
-    deny(interaction, "Bu kullanıcı botta korumalı — işlem yapılamaz.");
-    return true;
+const HEAVY = {
+  ban: 5000,
+  kick: 5000,
+  timeout: 4000,
+  "timeout-kaldir": 4000,
+  temizle: 6000,
+  "oda-sil": 6000,
+  "oda-ac": 5000,
+  duyuru: 20000,
+  panel: 10000,
+  "turnuva-kurallar": 30000,
+  "otorol-tara": 60000,
+  "ses-kayit": 4000,
+  "kayit-rol-temizle": 5000
+};
+
+async function punishMember(interaction, user) {
+  if (!user) return null;
+  if (isFullAdmin(user.id)) {
+    await deny(interaction, "Bu kullanıcı korumalı.");
+    return null;
   }
-  return false;
+  const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+  if (!member) {
+    await deny(interaction, "Üye sunucuda yok.");
+    return null;
+  }
+  if (!canPunish(interaction.member, member)) {
+    await deny(interaction, "Bu üyeye işlem yapamazsın.");
+    return null;
+  }
+  if (!botOutranks(interaction.guild, member)) {
+    await deny(interaction, "Botun rolü bu üyeden yukarıda değil.");
+    return null;
+  }
+  return member;
 }
 
 const commandData = [
@@ -232,6 +263,8 @@ function helpReplyComponents() {
 
 async function handleCommand(interaction) {
   const name = interaction.commandName;
+  const wait = cooldown(`${interaction.user.id}:${name}`, HEAVY[name] || 1500);
+  if (wait) return deny(interaction, `${wait} sn bekle.`);
 
   if (name === "yardim" || name === "help") {
     return safeReply(interaction, {
@@ -290,49 +323,60 @@ async function handleCommand(interaction) {
 
   if (name === "ban") {
     const user = interaction.options.getUser("uye", true);
-    if (blockProtected(interaction, user)) return;
-    const reason = interaction.options.getString("sebep") || "Sebep yok";
+    if (isFullAdmin(user.id)) return deny(interaction, "Bu kullanıcı korumalı.");
+    const reason = clip(interaction.options.getString("sebep") || "Sebep yok", 400);
     const days = interaction.options.getInteger("mesaj_sil_gun") || 0;
+    const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+    if (member) {
+      if (!canPunish(interaction.member, member)) return deny(interaction, "Bu üyeye işlem yapamazsın.");
+      if (!botOutranks(interaction.guild, member)) return deny(interaction, "Botun rolü bu üyeden yukarıda değil.");
+    }
     await interaction.guild.members.ban(user.id, { reason, deleteMessageSeconds: days * 86400 });
     await adminLog(interaction.client, "Ban", `${user} — ${interaction.user}\n${reason}`);
     return safeReply(interaction, { embeds: [embeds.danger("Ban", `${user}`)] });
   }
 
   if (name === "unban") {
-    const id = interaction.options.getString("kullanici_id", true);
+    const id = clip(interaction.options.getString("kullanici_id", true), 22);
+    if (!isSnowflake(id)) return deny(interaction, "Geçerli bir kullanıcı ID yaz.");
+    if (isFullAdmin(id)) return deny(interaction, "Bu kullanıcı korumalı.");
     await interaction.guild.members.unban(id);
-    return safeReply(interaction, { embeds: [embeds.success("Unban", `\`${id}\``)] });
+    return safeReply(interaction, { embeds: [embeds.success("Ban kalktı", `\`${id}\``)] });
   }
 
   if (name === "kick") {
     const user = interaction.options.getUser("uye", true);
-    if (blockProtected(interaction, user)) return;
-    const reason = interaction.options.getString("sebep") || "Kick";
-    const member = await interaction.guild.members.fetch(user.id);
+    const reason = clip(interaction.options.getString("sebep") || "Kick", 400);
+    const member = await punishMember(interaction, user);
+    if (!member) return;
     await member.kick(reason);
     await adminLog(interaction.client, "Kick", `${user} — ${interaction.user}`);
-    return safeReply(interaction, { embeds: [embeds.warn("Kick", `${user}`)] });
+    return safeReply(interaction, { embeds: [embeds.warn("Atıldı", `${user}`)] });
   }
 
   if (name === "timeout") {
     const user = interaction.options.getUser("uye", true);
-    if (blockProtected(interaction, user)) return;
     const minutes = interaction.options.getInteger("dakika", true);
-    const member = await interaction.guild.members.fetch(user.id);
-    await member.timeout(minutes * 60_000, interaction.options.getString("sebep") || "Timeout");
-    return safeReply(interaction, { embeds: [embeds.warn("Timeout", `${user} · ${minutes}dk`)] });
+    const member = await punishMember(interaction, user);
+    if (!member) return;
+    await member.timeout(minutes * 60_000, clip(interaction.options.getString("sebep") || "Timeout", 400));
+    return safeReply(interaction, { embeds: [embeds.warn("Susturuldu", `${user} · ${minutes} dk`)] });
   }
 
   if (name === "timeout-kaldir") {
     const user = interaction.options.getUser("uye", true);
-    const member = await interaction.guild.members.fetch(user.id);
+    const member = await punishMember(interaction, user);
+    if (!member) return;
     await member.timeout(null);
-    return safeReply(interaction, { embeds: [embeds.success("Timeout kalktı", `${user}`)] });
+    return safeReply(interaction, { embeds: [embeds.success("Susturma kalktı", `${user}`)] });
   }
 
   if (name === "uyar") {
     const user = interaction.options.getUser("uye", true);
-    const reason = interaction.options.getString("sebep", true);
+    const reason = clip(interaction.options.getString("sebep", true), 400);
+    if (!reason) return deny(interaction, "Sebep yaz.");
+    const member = await punishMember(interaction, user);
+    if (!member) return;
     if (!db.warnings[user.id]) db.warnings[user.id] = [];
     db.warnings[user.id].push({ at: Date.now(), by: interaction.user.id, reason });
     scheduleSave();
@@ -351,9 +395,12 @@ async function handleCommand(interaction) {
 
   if (name === "uyari-sil") {
     const user = interaction.options.getUser("uye", true);
+    if (isFullAdmin(user.id)) return deny(interaction, "Bu kullanıcı korumalı.");
+    const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+    if (member && !canPunish(interaction.member, member)) return deny(interaction, "Bu üyeye işlem yapamazsın.");
     db.warnings[user.id] = [];
     scheduleSave();
-    return safeReply(interaction, { embeds: [embeds.success("Temiz", `${user}`)] });
+    return safeReply(interaction, { embeds: [embeds.success("Uyarılar silindi", `${user}`)] });
   }
 
   if (name === "temizle") {
@@ -383,24 +430,35 @@ async function handleCommand(interaction) {
 
   if (name === "nick") {
     const user = interaction.options.getUser("uye", true);
-    const nick = interaction.options.getString("isim", true).slice(0, 32);
-    const member = await interaction.guild.members.fetch(user.id);
+    const nick = clip(interaction.options.getString("isim", true), 32);
+    if (!nick) return deny(interaction, "İsim boş olamaz.");
+    const member = await punishMember(interaction, user);
+    if (!member) return;
     await member.setNickname(nick);
-    return safeReply(interaction, { embeds: [embeds.success("Nick", `${user} → ${nick}`)] });
+    return safeReply(interaction, { embeds: [embeds.success("İsim değişti", `${user} → ${nick}`)] });
   }
 
   if (name === "rol-ver" || name === "rol-al") {
     const user = interaction.options.getUser("uye", true);
     const role = interaction.options.getRole("rol", true);
-    const member = await interaction.guild.members.fetch(user.id);
+    if (!canAssignRole(interaction.member, role)) return deny(interaction, "Bu role dokunamazsın.");
+    const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+    if (!member) return deny(interaction, "Üye sunucuda yok.");
+    if (member.id !== interaction.user.id && !canPunish(interaction.member, member)) {
+      return deny(interaction, "Bu üyeye işlem yapamazsın.");
+    }
     if (name === "rol-ver") await member.roles.add(role);
     else await member.roles.remove(role);
     await adminLog(interaction.client, name, `${user} ↔ ${role}`);
-    return safeReply(interaction, { embeds: [embeds.success("Rol", `${user} ↔ ${role}`)] });
+    return safeReply(interaction, { embeds: [embeds.success("Rol", `${user} · ${role}`)] });
   }
 
   if (name === "oda-sil") {
     const channel = interaction.options.getChannel("kanal", true);
+    if (isCriticalChannel(channel)) return deny(interaction, "Bu kanal silinemez.");
+    if (channel.type === ChannelType.GuildCategory && !isFullAdmin(interaction.user.id)) {
+      return deny(interaction, "Kategori silmek için tam yetki gerekir.");
+    }
     const label = `${channel.name}`;
     await channel.delete(`Mod ${interaction.user.tag}`);
     await adminLog(interaction.client, "Kanal silindi", `${label} — ${interaction.user}`);
@@ -408,40 +466,50 @@ async function handleCommand(interaction) {
   }
 
   if (name === "oda-ac") {
-    const isim = interaction.options.getString("isim", true);
+    const isim = channelName(interaction.options.getString("isim", true));
     const tur = interaction.options.getString("tur", true);
     const ch = await interaction.guild.channels.create({
       name: isim,
-      type: tur === "voice" ? ChannelType.GuildVoice : ChannelType.GuildText
+      type: tur === "voice" ? ChannelType.GuildVoice : ChannelType.GuildText,
+      reason: `Mod ${interaction.user.tag}`
     });
-    return safeReply(interaction, { embeds: [embeds.success("Açıldı", `${ch}`)] });
+    return safeReply(interaction, { embeds: [embeds.success("Kanal açıldı", `${ch}`)] });
   }
 
   if (name === "ses-at") {
     const user = interaction.options.getUser("uye", true);
-    const member = await interaction.guild.members.fetch(user.id);
+    const member = await punishMember(interaction, user);
+    if (!member) return;
     if (!member.voice?.channel) return deny(interaction, "Seste değil.");
     await member.voice.disconnect();
-    return safeReply(interaction, { embeds: [embeds.warn("Atıldı", `${user}`)] });
+    return safeReply(interaction, { embeds: [embeds.warn("Sesten atıldı", `${user}`)] });
   }
 
   if (name === "ses-tasi") {
     const user = interaction.options.getUser("uye", true);
     const channel = interaction.options.getChannel("kanal", true);
-    const member = await interaction.guild.members.fetch(user.id);
+    const member = await punishMember(interaction, user);
+    if (!member) return;
+    if (!member.voice?.channel) return deny(interaction, "Seste değil.");
     await member.voice.setChannel(channel);
     return safeReply(interaction, { embeds: [embeds.success("Taşındı", `${user} → ${channel}`)] });
   }
 
   if (name === "duyuru") {
-    const baslik = interaction.options.getString("baslik", true);
-    const mesaj = interaction.options.getString("mesaj", true);
+    const baslik = clip(interaction.options.getString("baslik", true), 256);
+    const mesaj = clip(interaction.options.getString("mesaj", true), 4000);
+    if (!baslik || !mesaj) return deny(interaction, "Başlık ve mesaj gerekli.");
     const ping = interaction.options.getString("ping") || "none";
+    if ((ping === "everyone" || ping === "here") && !isFullAdmin(interaction.user.id)) {
+      return deny(interaction, "Toplu etiket sadece tam yetkide.");
+    }
     const channel = await interaction.client.channels.fetch(config.channels.announce);
+    if (!channel?.isTextBased?.()) return deny(interaction, "Duyuru kanalı yok.");
     const content = ping === "everyone" ? "@everyone" : ping === "here" ? "@here" : undefined;
     const msg = await channel.send({
       content,
-      embeds: [embeds.panelEmbed({ title: baslik, description: mesaj })]
+      embeds: [embeds.panelEmbed({ title: baslik, description: mesaj })],
+      allowedMentions: ping === "none" ? { parse: [] } : { parse: ["everyone"] }
     });
     db.announcements.unshift({ at: Date.now(), by: interaction.user.id, baslik, mesaj, messageId: msg.id });
     db.announcements = db.announcements.slice(0, 50);
@@ -461,12 +529,12 @@ async function handleCommand(interaction) {
 
   if (name === "panel") {
     const tur = interaction.options.getString("tur", true);
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const labels = {
-      ticket: "🎫 Destek paneli",
-      kayit: "📝 Kayıt paneli",
-      oda: "🔊 Özel oda paneli",
-      yardim: "📚 Yardım paneli"
+      ticket: "Destek paneli",
+      kayit: "Kayıt paneli",
+      oda: "Özel oda paneli",
+      yardim: "Yardım paneli"
     };
     if (tur === "ticket") await sendTicketPanel(interaction.channel);
     if (tur === "kayit") await sendRegistrationPanel(interaction.channel);
@@ -474,28 +542,24 @@ async function handleCommand(interaction) {
     if (tur === "yardim") await sendHelpPanel(interaction.channel);
     return interaction.editReply({
       embeds: [
-        embeds.success(
-          "Panel kuruldu",
-          [
-            `**${labels[tur] || tur}** bu kanala gönderildi.`,
-            "",
-            "› Eski panel mesajını silmen önerilir",
-            "› Her panel türü için ayrı kanal kullan"
-          ].join("\n")
-        )
+        embeds.success("Panel kuruldu", `${labels[tur] || tur} bu kanala gönderildi.`)
       ]
     });
   }
 
   if (name === "kayit-rol-ekle") {
     const role = interaction.options.getRole("rol", true);
-    const etiket = interaction.options.getString("etiket", true);
+    if (roleIsDangerous(role)) return deny(interaction, "Yetkili rolü kayıt menüsüne konmaz.");
+    const etiket = clip(interaction.options.getString("etiket", true), 80);
+    if (!etiket) return deny(interaction, "Etiket boş olamaz.");
     const roles = db.registration.roles || [];
+    if (roles.some((r) => r.roleId === role.id)) return deny(interaction, "Bu rol zaten listede.");
+    if (roles.length >= 100) return deny(interaction, "Kayıt listesi dolu.");
     roles.push({
       roleId: role.id,
       label: etiket,
-      group: interaction.options.getString("grup") || null,
-      description: interaction.options.getString("aciklama") || ""
+      group: clip(interaction.options.getString("grup") || "", 40) || null,
+      description: clip(interaction.options.getString("aciklama") || "", 90)
     });
     return setRegistrationRoles(interaction, roles);
   }
@@ -517,8 +581,11 @@ async function handleCommand(interaction) {
 
   if (name === "kufur-sifirla") {
     const user = interaction.options.getUser("uye", true);
+    if (isFullAdmin(user.id)) return deny(interaction, "Bu kullanıcı korumalı.");
+    const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+    if (member && !canPunish(interaction.member, member)) return deny(interaction, "Bu üyeye işlem yapamazsın.");
     resetSwears(user.id);
-    return safeReply(interaction, { embeds: [embeds.success("Sıfırlandı", `${user}`)] });
+    return safeReply(interaction, { embeds: [embeds.success("Küfür hakkı sıfırlandı", `${user}`)] });
   }
 
   if (name === "ses-kayit") {
@@ -566,7 +633,7 @@ async function handleCommand(interaction) {
   }
 
   if (name === "otorol-tara") {
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const r = await scanGuild(interaction.client);
     return interaction.editReply({
       embeds: [embeds.success("Tarama", `${r.scanned} tarandı · ${r.given} rol`)]
@@ -578,7 +645,7 @@ async function handleCommand(interaction) {
       if (!canUseBot(interaction.member)) return deny(interaction, "Yetkin yok.");
       return deny(interaction, `Komutları <#${config.channels.staffCommands}> odasında kullan.`);
     }
-    await interaction.deferReply({ ephemeral: true });
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const ch =
       interaction.options.getChannel("kanal") ||
       (await interaction.client.channels.fetch(config.tournament.rulesChannelId).catch(() => null));
@@ -618,4 +685,4 @@ async function handleCommand(interaction) {
   return deny(interaction, "Bilinmeyen komut.");
 }
 
-module.exports = { commandData, handleCommand, helpEmbed, categoryEmbed };
+module.exports = { commandData, handleCommand, helpEmbed };

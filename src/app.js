@@ -2,6 +2,7 @@
 
 const {
   Client,
+  Events,
   GatewayIntentBits,
   Partials
 } = require("discord.js");
@@ -16,17 +17,17 @@ const { handleLevelMessage } = require("./systems/levels");
 const { handleTicketInteraction } = require("./systems/tickets");
 const { handleRoomInteraction } = require("./systems/privateRooms");
 const { handleRegistrationSelect } = require("./systems/registration");
-const { handleHelpInteraction, helpMainEmbed, helpComponents } = require("./systems/help");
+const { handleHelpInteraction } = require("./systems/help");
 const { handleTournamentReaction, handleTournamentButton } = require("./systems/tournament");
 const { commandData, handleCommand } = require("./commands");
-const { systemLog, voiceLog, adminLog } = require("./utils/logger");
+const { systemLog, voiceLog, adminLog, shape } = require("./utils/logger");
 
 const client = new Client({
+  allowedMentions: { parse: ["users"], repliedUser: false },
   intents: [
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMembers,
     GatewayIntentBits.GuildMessages,
-    GatewayIntentBits.GuildModeration,
     GatewayIntentBits.GuildVoiceStates,
     GatewayIntentBits.MessageContent,
     GatewayIntentBits.GuildMessageReactions
@@ -69,7 +70,7 @@ function isRegistrationSelect(interaction) {
   return interaction.isStringSelectMenu?.() && String(interaction.customId || "").startsWith("reg:pick:");
 }
 
-client.once("ready", async () => {
+client.once(Events.ClientReady, async () => {
   console.log("[ready] " + (client.user && client.user.tag));
   try {
     await registerSlashCommands();
@@ -164,6 +165,13 @@ client.on("interactionCreate", async (interaction) => {
       if (await handleTournamentButton(interaction)) return;
     }
 
+    if (interaction.isModalSubmit?.()) {
+      if (String(interaction.customId || "").startsWith("ticket:")) {
+        await handleTicketInteraction(interaction);
+        return;
+      }
+    }
+
     if (interaction.isStringSelectMenu?.()) {
       if (isHelpInteraction(interaction)) {
         await handleHelpInteraction(interaction);
@@ -182,7 +190,7 @@ client.on("interactionCreate", async (interaction) => {
     console.error("[interaction] error:", err.message);
     await systemLog(client, "Komut hatasi", (interaction.commandName || interaction.customId || "") + " · " + err.message).catch(() => null);
     if (interaction && interaction.isRepliable && interaction.isRepliable()) {
-      const payload = { content: "Islem calisirken hata olustu.", ephemeral: true };
+      const payload = shape({ content: "İşlem sırasında sorun oldu.", ephemeral: true });
       if (interaction.deferred || interaction.replied) {
         await interaction.followUp(payload).catch(() => null);
       } else {

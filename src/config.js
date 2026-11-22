@@ -36,16 +36,16 @@ const config = {
   swearLimit: Number(process.env.SWEAR_LIMIT || 5),
   swearLearnDays: Number(process.env.SWEAR_LEARN_DAYS || 7),
   brand: {
-    name: "CREEP Company",
-    color: 0x0d0d0d,
-    panel: 0x1a1a2e,
-    accent: 0xc8ff00,
-    success: 0x2ecc71,
-    ok: 0x2ecc71,
-    warn: 0xf39c12,
-    danger: 0xe74c3c,
-    info: 0x3498db,
-    footer: "CREEP Company"
+    name: "Creep E-Spor",
+    color: 0x14120e,
+    panel: 0x1c1812,
+    accent: 0xe0b33a,
+    success: 0x8fb573,
+    ok: 0x8fb573,
+    warn: 0xe0b33a,
+    danger: 0xc4473a,
+    info: 0xd9c7a2,
+    footer: "Creep E-Spor"
   },
   tickets: {
     categoryName: "CREEP Tickets",
