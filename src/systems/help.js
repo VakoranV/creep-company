@@ -23,7 +23,12 @@ function helpMainEmbed() {
 function helpPanelPayload(ephemeral = false) {
   return buildPanel({
     title: "Yardım",
-    body: `Kategori seç.\nKomut odası: <#${config.channels.staffCommands}>\nKüfür hakkı: ${config.swearLimit}`,
+    sections: [
+      "Kategori seç.",
+      `📌 Komut odası: <#${config.channels.staffCommands}>`,
+      `🚫 Küfür hakkı: ${config.swearLimit}`
+    ],
+    footer: "Creep E-Spor",
     banner: "help",
     rows: helpComponents(true),
     ephemeral
@@ -32,10 +37,10 @@ function helpPanelPayload(ephemeral = false) {
 
 function helpSelectRow(includeStaff = true) {
   const options = [
-    { label: "Moderasyon", value: "mod", description: "Ban, kick, timeout, uyarı" },
-    { label: "Destek ve oda", value: "ticket", description: "Talep, başvuru, ses odası" },
-    { label: "Topluluk", value: "community", description: "Seviye, duyuru, kayıt" },
-    { label: "Güvenlik", value: "security", description: "Küfür limiti, koruma" }
+    { label: "Moderasyon", value: "mod", description: "Ban, kick, timeout, uyarı", emoji: "🛡️" },
+    { label: "Destek ve oda", value: "ticket", description: "Talep, başvuru, ses odası", emoji: "🎫" },
+    { label: "Topluluk", value: "community", description: "Seviye, duyuru, kayıt", emoji: "🏆" },
+    { label: "Güvenlik", value: "security", description: "Küfür limiti, koruma", emoji: "🚫" }
   ];
   if (includeStaff) {
     options.push({ label: "Yetkili", value: "staff", description: "Panel ve ek komutlar" });
@@ -49,7 +54,7 @@ function helpComponents(includeStaff = true) {
   const rows = [helpSelectRow(includeStaff)];
   rows.push(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("help:refresh").setLabel("Yenile").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("help:refresh").setLabel("Yenile").setEmoji("🔄").setStyle(ButtonStyle.Secondary)
     )
   );
   return rows;

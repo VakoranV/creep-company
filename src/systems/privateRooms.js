@@ -29,8 +29,8 @@ async function ensureCat(guild) {
 function roomRows() {
   return [
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("room:create").setLabel("Oda oluştur").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("room:delete").setLabel("Odamı sil").setStyle(ButtonStyle.Danger)
+      new ButtonBuilder().setCustomId("room:create").setLabel("Oda oluştur").setEmoji("🔊").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("room:delete").setLabel("Odamı sil").setEmoji("🗑️").setStyle(ButtonStyle.Danger)
     )
   ];
 }
@@ -39,7 +39,12 @@ async function sendPrivateRoomPanel(channel) {
   return channel.send(
     buildPanel({
       title: "Özel oda",
-      body: "Sana ait ses kanalı. Görmeyen giremez. Kişi başı bir oda. Davet: `/oda-ekle`.",
+      sections: [
+        "🔊 **Oda oluştur** — Sana ait ses kanalı. Görmeyen giremez.",
+        "🗑️ **Odamı sil** — Kanalı kapatır.",
+        "Davet: `/oda-ekle`. Kişi başı bir oda."
+      ],
+      footer: "Creep E-Spor",
       banner: "welcome",
       rows: roomRows()
     })

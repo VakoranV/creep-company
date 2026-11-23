@@ -199,10 +199,11 @@ client.on("interactionCreate", async (interaction) => {
       }
     }
   } catch (err) {
-    console.error("[interaction] error:", err.message);
+    const detail = err?.rawError ? JSON.stringify(err.rawError).slice(0, 500) : err.message;
+    console.error("[interaction] error:", detail);
     await systemLog(client, "Komut hatasi", (interaction.commandName || interaction.customId || "") + " · " + err.message).catch(() => null);
     if (interaction && interaction.isRepliable && interaction.isRepliable()) {
-      const payload = shape({ content: "İşlem sırasında sorun oldu.", ephemeral: true });
+      const payload = shape({ content: "İşlem tamamlanamadı. Tekrar dene.", ephemeral: true });
       if (interaction.deferred || interaction.replied) {
         await interaction.followUp(payload).catch(() => null);
       } else {

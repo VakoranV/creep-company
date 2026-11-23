@@ -51,7 +51,12 @@ function registrationPayload() {
   const roleCount = (db.registration.roles || []).length;
   return buildPanel({
     title: "Kayıt",
-    body: roleCount ? `${roleCount} rol. Menüden seç. Aynı gruptaki eski rol kalkar.` : "Henüz rol yok.",
+    sections: [
+      roleCount ? `🎖️ **${roleCount} rol** tanımlı. Menüden seç.` : "Henüz rol yok.",
+      "Aynı gruptaki eski rol kalkar.",
+      "Yanlış rol için destek talebi aç."
+    ],
+    footer: "Creep E-Spor",
     banner: "welcome",
     rows: registrationComponents()
   });

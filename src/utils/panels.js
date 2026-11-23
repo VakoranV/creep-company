@@ -52,13 +52,18 @@ function withThumb(container, heading) {
   return container;
 }
 
-function buildPanel({ title, body, banner, rows = [], accent = config.brand.accent, ephemeral = false }) {
+function buildPanel({ title, body, sections = [], footer, banner, rows = [], accent = config.brand.accent, ephemeral = false }) {
   const container = new ContainerBuilder().setAccentColor(accent);
   withBanner(container, banner);
   withThumb(container, `## ${title}`);
-  if (body) {
+  const blocks = sections.length ? sections : body ? [body] : [];
+  blocks.forEach((block, index) => {
+    container.addSeparatorComponents(sep(index === 0));
+    container.addTextDisplayComponents(text(block));
+  });
+  if (footer) {
     container.addSeparatorComponents(sep());
-    container.addTextDisplayComponents(text(body));
+    container.addTextDisplayComponents(text(`-# ${footer}`));
   }
   for (const row of rows) container.addActionRowComponents(row);
   return {

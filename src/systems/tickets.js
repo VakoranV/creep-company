@@ -38,7 +38,26 @@ function ephemeral(payload) {
 }
 
 function note(interaction, content) {
-  return interaction.reply(shape({ content, ephemeral: true }));
+  return respond(interaction, { content, ephemeral: true });
+}
+
+async function respond(interaction, payload) {
+  const opts = payload.ephemeral ? shape(payload) : payload;
+  if (interaction.deferred && !interaction.replied) {
+    const edit = { ...opts };
+    delete edit.flags;
+    delete edit.ephemeral;
+    return interaction.editReply(edit);
+  }
+  if (interaction.replied) return interaction.followUp(opts);
+  return interaction.reply(opts);
+}
+
+async function fail(interaction, err, where) {
+  const detail = err?.rawError ? JSON.stringify(err.rawError).slice(0, 400) : err?.message || String(err);
+  console.error("[ticket]", where, detail);
+  await adminLog(interaction.client, "Talep hatası", `${where} · ${String(err?.message || err).slice(0, 180)}`).catch(() => null);
+  await note(interaction, "İşlem tamamlanamadı. Tekrar dene.").catch(() => null);
 }
 
 async function ensureCategory(guild, name) {
@@ -73,24 +92,29 @@ function ticketNumber(ticket, channel) {
   return match ? match[1] : "----";
 }
 
-function checkButton(key, label, ticket) {
+function checkButton(key, label, emoji, ticket) {
   const on = Boolean(ticket.checks?.[key]);
   return new ButtonBuilder()
     .setCustomId(`ticket:check:${key}`)
-    .setLabel(on ? `${label} ✓` : label)
+    .setLabel(on ? `${label} tamam` : label)
+    .setEmoji(emoji)
     .setStyle(on ? ButtonStyle.Success : ButtonStyle.Secondary);
+}
+
+function btn(id, label, emoji, style) {
+  return new ButtonBuilder().setCustomId(id).setLabel(label).setEmoji(emoji).setStyle(style);
 }
 
 function openRows() {
   return [
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("ticket:open:destek").setLabel("Destek Talebi").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("ticket:open:onayli").setLabel("Onaylı Rol").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("ticket:open:rank").setLabel("Rank Doğrula").setStyle(ButtonStyle.Secondary)
+      btn("ticket:open:destek", "Destek Talebi", "🎫", ButtonStyle.Primary),
+      btn("ticket:open:rank", "Rank Doğrula", "🎮", ButtonStyle.Secondary),
+      btn("ticket:open:onayli", "Onaylı Rol", "✅", ButtonStyle.Secondary)
     ),
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("ticket:open:mod").setLabel("Mod Başvuru").setStyle(ButtonStyle.Secondary),
-      new ButtonBuilder().setCustomId("ticket:open:bilgi").setLabel("Sunucu Bilgisi").setStyle(ButtonStyle.Secondary)
+      btn("ticket:open:mod", "Mod Başvuru", "🛡️", ButtonStyle.Secondary),
+      btn("ticket:open:bilgi", "Sunucu Bilgisi", "ℹ️", ButtonStyle.Secondary)
     )
   ];
 }
@@ -98,28 +122,31 @@ function openRows() {
 function ticketRows(ticket) {
   const rows = [
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("ticket:claim").setLabel("Talebi Devral").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("ticket:close").setLabel("Kapat").setStyle(ButtonStyle.Danger)
+      btn("ticket:claim", "Talebi Devral", "✋", ButtonStyle.Primary),
+      btn("ticket:close", "Kapat", "🔒", ButtonStyle.Danger)
     )
   ];
   if (ticket.type === "verified") {
     rows.push(
       new ActionRowBuilder().addComponents(
-        checkButton("camera", "Kamera", ticket),
-        checkButton("screen", "Ekran", ticket),
-        checkButton("rank", "Rank", ticket)
+        checkButton("camera", "Kamera", "🎥", ticket),
+        checkButton("screen", "Ekran", "🖥️", ticket),
+        checkButton("rank", "Rank", "🎯", ticket)
       )
     );
   } else if (ticket.type === "rank") {
     rows.push(
-      new ActionRowBuilder().addComponents(checkButton("screen", "Ekran", ticket), checkButton("rank", "Rank", ticket))
+      new ActionRowBuilder().addComponents(
+        checkButton("screen", "Ekran", "🖥️", ticket),
+        checkButton("rank", "Rank", "🎯", ticket)
+      )
     );
   }
   if (ticket.type === "verified" || ticket.type === "rank") {
     rows.push(
       new ActionRowBuilder().addComponents(
-        new ButtonBuilder().setCustomId("ticket:approve").setLabel("Onayla").setStyle(ButtonStyle.Success),
-        new ButtonBuilder().setCustomId("ticket:deny").setLabel("Reddet").setStyle(ButtonStyle.Danger)
+        btn("ticket:approve", "Onayla", "✅", ButtonStyle.Success),
+        btn("ticket:deny", "Reddet", "❌", ButtonStyle.Danger)
       )
     );
   }
@@ -142,18 +169,18 @@ function ticketRows(ticket) {
   return rows;
 }
 
-const OPEN_BODY = [
-  "Destek Talebi — şikayet veya yardım. Üye seçimi isteğe bağlı.",
-  "Onaylı Rol — kamera açma, ekran paylaşımı ve rank doğrulama şarttır.",
-  "Rank Doğrula — ekran paylaşımı ile rank kontrolü yapılır.",
-  "Mod Başvuru — yetkili başvurusu.",
-  "Sunucu Bilgisi — özet verir, talep açmaz."
-].join("\n");
-
 function ticketPanelPayload() {
   return buildPanel({
     title: "Destek ve Ticket",
-    body: OPEN_BODY,
+    sections: [
+      "🎫 **Destek Talebi** — Şikayet veya yardım. Üye seçmek zorunlu değil.",
+      "🎮 **Rank Doğrula** — Ekran paylaşımı ile rank kontrolü.",
+      "✅ **Onaylı Rol** — Kamera, ekran paylaşımı ve rank doğrulama şart.",
+      "🛡️ **Mod Başvuru** — Yetkili başvurusu. Kanalı yalnız yetkililer görür.",
+      "ℹ️ **Sunucu Bilgisi** — Sunucu özeti. Talep açmaz.",
+      "**Kurallar**\nAynı anda tek açık talep.\nDönüş sıra iledir.\nBoş veya spam talep kapatılır."
+    ],
+    footer: "Creep E-Spor",
     banner: "ticket",
     rows: openRows()
   });
@@ -205,9 +232,13 @@ function ticketPayload(ticket, channel) {
 
   const container = new ContainerBuilder().setAccentColor(config.brand.accent);
   withBanner(container, "ticket");
-  withThumb(container, `## Destek ve Ticket\nTalep #${num}`);
+  withThumb(container, `## 🎫 Destek ve Ticket\nTalep #${num}`);
+  for (const part of parts) {
+    container.addSeparatorComponents(sep());
+    container.addTextDisplayComponents(text(part.slice(0, 4000)));
+  }
   container.addSeparatorComponents(sep());
-  container.addTextDisplayComponents(text(parts.join("\n\n").slice(0, 4000)));
+  container.addTextDisplayComponents(text("-# Creep E-Spor"));
   for (const row of ticketRows(ticket)) container.addActionRowComponents(row);
 
   const users = [ticket.ownerId, ticket.claimedBy, ticket.targetId].filter(Boolean);
@@ -234,19 +265,31 @@ function inputLabel(customId, label, style, max, min = 1) {
   );
 }
 
-function destekModal() {
+function destekPrompt() {
+  return {
+    flags: MessageFlags.Ephemeral,
+    content: "Şikayet ettiğin üyeyi seçebilirsin. Zorunlu değil. Sonra Devam'a bas.",
+    components: [
+      new ActionRowBuilder().addComponents(
+        new UserSelectMenuBuilder()
+          .setCustomId("ticket:destek-user")
+          .setPlaceholder("Üye seç (isteğe bağlı)")
+          .setMinValues(1)
+          .setMaxValues(1)
+      ),
+      new ActionRowBuilder().addComponents(
+        btn("ticket:destek-devam", "Devam", "➡️", ButtonStyle.Primary)
+      )
+    ]
+  };
+}
+
+function destekModal(targetId) {
+  const id = targetId ? `ticket:modal:destek:${targetId}` : "ticket:modal:destek";
   return new ModalBuilder()
-    .setCustomId("ticket:modal:destek")
+    .setCustomId(id)
     .setTitle("Destek Talebi")
-    .addLabelComponents(
-      new LabelBuilder()
-        .setLabel("Kimi şikayet ediyorsun?")
-        .setDescription("Boş bırakılabilir")
-        .setUserSelectMenuComponent(
-          new UserSelectMenuBuilder().setCustomId("target").setPlaceholder("Üye").setMinValues(0).setMaxValues(1)
-        ),
-      inputLabel("body", "Şikayetinizi yazın", TextInputStyle.Paragraph, 1000, 5)
-    );
+    .addLabelComponents(inputLabel("body", "Şikayetinizi yazın", TextInputStyle.Paragraph, 1000, 5));
 }
 
 function onayliModal() {
@@ -306,14 +349,6 @@ function field(interaction, customId) {
   return clip(interaction.fields.getTextInputValue(customId), 1000);
 }
 
-function selectedUser(interaction) {
-  try {
-    return interaction.fields.getSelectedUsers("target", false)?.first() || null;
-  } catch {
-    return null;
-  }
-}
-
 function findOpen(userId) {
   return Object.values(db.tickets).find((ticket) => ticket.ownerId === userId && !ticket.closed);
 }
@@ -323,21 +358,32 @@ async function createTicket(interaction, typeOrOpts) {
   const type = opts.type || "support";
   const open = findOpen(interaction.user.id);
   if (open) {
-    return interaction.reply(
-      shape({
-        embeds: [panelEmbed({ title: "Açık talebin var", description: `<#${open.channelId}>`, color: config.brand.warn })],
-        ephemeral: true
-      })
-    );
+    return respond(interaction, {
+      embeds: [panelEmbed({ title: "Açık talebin var", description: `<#${open.channelId}>`, color: config.brand.warn })],
+      ephemeral: true
+    });
   }
   const wait = cooldown(`ticket:${interaction.user.id}`, 15000);
   if (wait) return note(interaction, `${wait} sn bekle.`);
+  if (!interaction.deferred && !interaction.replied) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  }
 
+  await interaction.guild.roles.fetch().catch(() => null);
+  if (!interaction.guild.roles.cache.has(config.roles.staff)) {
+    return note(interaction, "Yetkili rolü bulunamadı. Talep açılmadı.");
+  }
   const category = await ensureCategory(
     interaction.guild,
     type === "staff" ? config.tickets.staffApplyCategoryName : config.tickets.categoryName
   );
   const num = nextNumber();
+  const allowStaff = [
+    PermissionFlagsBits.ViewChannel,
+    PermissionFlagsBits.SendMessages,
+    PermissionFlagsBits.ManageChannels,
+    PermissionFlagsBits.ReadMessageHistory
+  ];
   const overwrites = [
     { id: interaction.guild.id, deny: [PermissionFlagsBits.ViewChannel] },
     {
@@ -351,23 +397,11 @@ async function createTicket(interaction, typeOrOpts) {
     },
     {
       id: config.roles.staff,
-      allow: [
-        PermissionFlagsBits.ViewChannel,
-        PermissionFlagsBits.SendMessages,
-        PermissionFlagsBits.ManageChannels,
-        PermissionFlagsBits.AttachFiles,
-        PermissionFlagsBits.ReadMessageHistory
-      ]
+      allow: [...allowStaff, PermissionFlagsBits.AttachFiles]
     },
-    ...config.roles.exempt.map((id) => ({
-      id,
-      allow: [
-        PermissionFlagsBits.ViewChannel,
-        PermissionFlagsBits.SendMessages,
-        PermissionFlagsBits.ManageChannels,
-        PermissionFlagsBits.ReadMessageHistory
-      ]
-    })),
+    ...config.roles.exempt
+      .filter((id) => interaction.guild.roles.cache.has(id))
+      .map((id) => ({ id, allow: allowStaff })),
     {
       id: interaction.client.user.id,
       allow: [
@@ -417,7 +451,7 @@ async function createTicket(interaction, typeOrOpts) {
     `<#${channel.id}> · <@${interaction.user.id}> · ${TYPE_LABELS[type] || type}`
   );
 
-  return interaction.reply(shape({ embeds: [success("Talep açıldı", `<#${channel.id}>`)], ephemeral: true }));
+  return respond(interaction, { embeds: [success("Talep açıldı", `<#${channel.id}>`)], ephemeral: true });
 }
 
 function htmlEscape(value) {
@@ -462,12 +496,13 @@ function closeEmbed(ticket, reason, closerId) {
   const handler = ticket.claimedBy || ticket.handledBy || closerId;
   return panelEmbed({
     title: "Talep kapandı",
+    description: "Kayıt log kanalına ve açan kişiye iletildi.",
     fields: [
-      { name: "Açan", value: `<@${ticket.ownerId}>`, inline: true },
-      { name: "İlgilenen", value: handler ? `<@${handler}>` : "—", inline: true },
-      { name: "Süre", value: durationText(Date.now() - (ticket.createdAt || Date.now())), inline: true },
-      { name: "Tür", value: TYPE_LABELS[ticket.type] || ticket.type || "—", inline: true },
-      { name: "Sebep", value: clip(reason, 200) || "—" }
+      { name: "👤 Açan", value: `<@${ticket.ownerId}>`, inline: true },
+      { name: "✋ İlgilenen", value: handler ? `<@${handler}>` : "—", inline: true },
+      { name: "⏱️ Süre", value: durationText(Date.now() - (ticket.createdAt || Date.now())), inline: true },
+      { name: "📁 Tür", value: TYPE_LABELS[ticket.type] || ticket.type || "—", inline: true },
+      { name: "📝 Sebep", value: clip(reason, 200) || "—" }
     ]
   });
 }
@@ -490,7 +525,9 @@ async function finishClose(interaction, reason) {
     return note(interaction, "Yetkin yok.");
   }
 
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  if (!interaction.deferred && !interaction.replied) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  }
   ticket.closed = true;
   ticket.closedAt = Date.now();
   ticket.closedBy = interaction.user.id;
@@ -544,6 +581,7 @@ async function addUserToTicket(interaction, user) {
     return note(interaction, "Yetkin yok.");
   }
   if (!user || user.bot) return note(interaction, "Bu üye eklenemez.");
+  if (!interaction.deferred && !interaction.replied) await interaction.deferReply();
   await interaction.channel.permissionOverwrites.edit(user.id, {
     ViewChannel: true,
     SendMessages: true,
@@ -551,7 +589,7 @@ async function addUserToTicket(interaction, user) {
     AttachFiles: true
   });
   await adminLog(interaction.client, "Talebe üye eklendi", `<#${interaction.channelId}> · ${user}`);
-  return interaction.reply({
+  return interaction.editReply({
     embeds: [success("Üye eklendi", `${user}`)],
     allowedMentions: { users: [user.id] }
   });
@@ -564,9 +602,12 @@ async function removeUser(interaction, user) {
   if (!user || user.id === ticket.ownerId || user.id === interaction.client.user.id) {
     return note(interaction, "Bu üye çıkarılamaz.");
   }
+  if (!interaction.deferred && !interaction.replied) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  }
   await interaction.channel.permissionOverwrites.delete(user.id).catch(() => null);
   await adminLog(interaction.client, "Talepten üye çıkarıldı", `<#${interaction.channelId}> · ${user}`);
-  return interaction.reply(shape({ content: `${user} çıkarıldı.`, ephemeral: true }));
+  return note(interaction, `${user} çıkarıldı.`);
 }
 
 async function refreshPanel(channel, ticket) {
@@ -577,6 +618,9 @@ async function refreshPanel(channel, ticket) {
 }
 
 async function serverInfo(interaction) {
+  if (!interaction.deferred && !interaction.replied) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+  }
   const guild = interaction.guild;
   const body = [
     `**${guild.name}**`,
@@ -584,9 +628,17 @@ async function serverInfo(interaction) {
     `Kanal: ${guild.channels.cache.size}`,
     `Takviye: ${guild.premiumSubscriptionCount || 0}`,
     `Kuruluş: <t:${Math.floor(guild.createdTimestamp / 1000)}:D>`,
-    "Ayrıntı için Destek Talebi aç."
+    "Ayrıntı için 🎫 Destek Talebi aç."
   ].join("\n");
-  return interaction.reply(ephemeral(buildPanel({ title: "Sunucu Bilgisi", body, banner: "help", ephemeral: true })));
+  const payload = buildPanel({
+    title: "Sunucu Bilgisi",
+    sections: [body],
+    footer: "Creep E-Spor",
+    banner: "help",
+    ephemeral: true
+  });
+  delete payload.flags;
+  return interaction.editReply(payload);
 }
 
 async function assignRole(interaction, role) {
@@ -595,6 +647,9 @@ async function assignRole(interaction, role) {
   if (!canUseBot(interaction.member)) return note(interaction, "Yetkin yok.");
   if (!role || role.managed || roleIsDangerous(role) || !canAssignRole(interaction.member, role)) {
     return note(interaction, "Bu rol verilemez.");
+  }
+  if (!interaction.deferred && !interaction.replied) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   }
   const member = await interaction.guild.members.fetch(ticket.ownerId).catch(() => null);
   if (!member) return note(interaction, "Üye sunucuda yok.");
@@ -606,10 +661,21 @@ async function assignRole(interaction, role) {
   scheduleSave();
   await refreshPanel(interaction.channel, ticket);
   await adminLog(interaction.client, "Talep onaylandı", `<#${interaction.channelId}> · <@&${role.id}>`);
-  return interaction.reply(shape({ content: `Rol verildi: <@&${role.id}>`, ephemeral: true }));
+  return note(interaction, `Rol verildi: <@&${role.id}>`);
 }
 
+const destekDraft = new Map();
+
 async function handleTicketInteraction(interaction) {
+  try {
+    return await routeTicket(interaction);
+  } catch (err) {
+    await fail(interaction, err, interaction.customId || "ticket");
+    return true;
+  }
+}
+
+async function routeTicket(interaction) {
   const id = String(interaction.customId || "");
   if (!id.startsWith("ticket:")) return false;
 
@@ -629,26 +695,43 @@ async function handleTicketInteraction(interaction) {
 
   if (id === "ticket:open:bilgi") return serverInfo(interaction);
   if (id === "ticket:open:destek" || (interaction.isStringSelectMenu() && id === "ticket:open")) {
-    return interaction.showModal(destekModal());
+    return interaction.reply(destekPrompt());
+  }
+  if (id === "ticket:destek-user") {
+    await interaction.deferUpdate();
+    const picked = interaction.users?.first();
+    if (!picked || picked.bot) return interaction.followUp(shape({ content: "Bu üye seçilemez.", ephemeral: true }));
+    destekDraft.set(interaction.user.id, picked.id);
+    return interaction.editReply({
+      content: `Seçilen üye: <@${picked.id}>\nMetin için Devam.`,
+      components: destekPrompt().components
+    });
+  }
+  if (id === "ticket:destek-devam") {
+    const targetId = destekDraft.get(interaction.user.id) || "";
+    return interaction.showModal(destekModal(targetId));
   }
   if (id === "ticket:open:onayli") return interaction.showModal(onayliModal());
   if (id === "ticket:open:rank") return interaction.showModal(rankModal());
   if (id === "ticket:open:mod" || id === "ticket:open:staff") return interaction.showModal(modModal());
 
   if (interaction.isModalSubmit?.()) {
-    if (id === "ticket:modal:destek") {
-      const target = selectedUser(interaction);
-      if (target?.bot) return note(interaction, "Bot seçilemez.");
-      if (target) {
-        const member = await interaction.guild.members.fetch(target.id).catch(() => null);
-        if (!member) return note(interaction, "Bu üye sunucuda yok.");
+    if (!interaction.deferred && !interaction.replied) {
+      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    }
+    if (id === "ticket:modal:destek" || id.startsWith("ticket:modal:destek:")) {
+      const targetId = id.split(":")[3] || null;
+      if (targetId) {
+        const member = await interaction.guild.members.fetch(targetId).catch(() => null);
+        if (!member || member.user?.bot) return note(interaction, "Bu üye sunucuda yok.");
       }
       const body = field(interaction, "body");
       if (!body) return note(interaction, "Metin boş olamaz.");
+      destekDraft.delete(interaction.user.id);
       return createTicket(interaction, {
         type: "support",
         subject: body.slice(0, 80),
-        targetId: target?.id || null,
+        targetId,
         answers: [{ name: "Şikayet", value: body }]
       });
     }
@@ -740,8 +823,15 @@ async function handleTicketInteraction(interaction) {
   if (id === "ticket:approve") {
     if (!canUseBot(interaction.member)) return note(interaction, "Yetkin yok.");
     if (ticket.type === "verified" && config.tickets.verifiedRoleId) {
-      const role = interaction.guild.roles.cache.get(config.tickets.verifiedRoleId) || (await interaction.guild.roles.fetch(config.tickets.verifiedRoleId).catch(() => null));
+      let role = interaction.guild.roles.cache.get(config.tickets.verifiedRoleId);
+      if (!role) {
+        if (!interaction.deferred && !interaction.replied) {
+          await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+        }
+        role = await interaction.guild.roles.fetch(config.tickets.verifiedRoleId).catch(() => null);
+      }
       if (role) return assignRole(interaction, role);
+      return note(interaction, "Onaylı rol bulunamadı.");
     }
     return interaction.reply({
       flags: MessageFlags.Ephemeral,
@@ -769,8 +859,9 @@ async function handleTicketInteraction(interaction) {
     if (!canUseBot(interaction.member)) return note(interaction, "Yetkin yok.");
     ticket.unlimited = true;
     scheduleSave();
+    await interaction.deferReply();
     await interaction.channel.setRateLimitPerUser(0).catch(() => null);
-    return interaction.reply({ embeds: [success("Yavaş mod kapandı", "Bekleme süresi kalktı.")] });
+    return interaction.editReply({ embeds: [success("Yavaş mod kapandı", "Bekleme süresi kalktı.")] });
   }
 
   if (id === "ticket:add") {
@@ -825,5 +916,6 @@ module.exports = {
   onayliModal,
   rankModal,
   modModal,
-  ticketPayload
+  ticketPayload,
+  closeEmbed
 };

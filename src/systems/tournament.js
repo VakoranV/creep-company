@@ -85,6 +85,7 @@ function acceptButtonRow() {
     new ButtonBuilder()
       .setCustomId("tournament:accept")
       .setLabel("Kabul ediyorum")
+      .setEmoji("✅")
       .setStyle(ButtonStyle.Success)
   );
 }
