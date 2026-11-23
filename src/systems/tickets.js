@@ -16,7 +16,6 @@ const {
   MessageFlags
 } = require("discord.js");
 const fs = require("node:fs");
-const path = require("node:path");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
 const { panelEmbed, success, danger, asset } = require("../utils/embeds");
@@ -626,35 +625,77 @@ async function createTicket(interaction, typeOrOpts) {
   return respond(interaction, { embeds: [success("Talep açıldı", `${emojiText("success")} <#${channel.id}>`)], ephemeral: true });
 }
 
-function htmlEscape(value) {
+function readable(value) {
   return String(value || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
+    .replace(/<a?:(\w+):\d+>/g, "$1")
+    .replace(/\r/g, "")
+    .trim();
 }
 
-async function saveTranscript(channel) {
+function componentText(components, out = []) {
+  for (const component of components || []) {
+    const data = typeof component?.toJSON === "function" ? component.toJSON() : component;
+    if (!data || typeof data !== "object") continue;
+    if (typeof data.content === "string" && data.content.trim()) out.push(data.content);
+    if (Array.isArray(data.components)) componentText(data.components, out);
+  }
+  return out;
+}
+
+function messageBody(message) {
+  const parts = [];
+  if (message.content) parts.push(message.content);
+  for (const embed of Array.from(message.embeds || [])) {
+    if (embed.title) parts.push(embed.title);
+    if (embed.description) parts.push(embed.description);
+    for (const field of embed.fields || []) {
+      if (field?.name) parts.push(`${field.name}: ${field.value || "—"}`);
+    }
+  }
+  const texts = componentText(message.components);
+  if (texts.length) parts.push(texts.join("\n"));
+  const files = message.attachments?.size ? Array.from(message.attachments.values()) : [];
+  for (const file of files) parts.push(`dosya: ${file.name || "ek"}`);
+  const body = readable(parts.filter(Boolean).join("\n"));
+  return body || "[boş ileti]";
+}
+
+function istanbulStamp(date) {
+  const value = date instanceof Date ? date : new Date(date || Date.now());
+  return new Intl.DateTimeFormat("tr-TR", {
+    timeZone: "Europe/Istanbul",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  }).format(value);
+}
+
+async function saveTranscript(channel, ticket) {
   const lines = [];
   let lastId;
   for (let i = 0; i < 20; i++) {
     const batch = await channel.messages.fetch({ limit: 100, ...(lastId ? { before: lastId } : {}) });
     if (!batch.size) break;
     for (const message of batch.values()) {
-      const body = message.content || message.embeds.map((embed) => embed.title || embed.description || "").filter(Boolean).join(" ") || (message.components?.length ? "[panel]" : "");
-      lines.push(
-        `<p><time>${htmlEscape(message.createdAt.toISOString())}</time> <b>${htmlEscape(message.author?.tag || message.author?.username || "üye")}</b><br>${htmlEscape(body)}</p>`
-      );
+      const who = message.author?.tag || message.author?.username || "üye";
+      lines.push(`${istanbulStamp(message.createdAt)} · ${who}\n${messageBody(message)}`);
     }
     lastId = batch.last().id;
     if (batch.size < 100) break;
   }
   lines.reverse();
-  const dir = path.join(process.cwd(), "data", "transcripts");
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-  const file = path.join(dir, `${channel.id}-${Date.now()}.html`);
-  const html = `<!doctype html><meta charset="utf-8"><title>${htmlEscape(channel.name)}</title><body>${lines.join("\n") || "<p>Boş</p>"}</body>`;
-  fs.writeFileSync(file, html, "utf8");
-  return file;
+  const header = [
+    "CREEP E-SPOR",
+    `Talep #${ticketNumber(ticket || {}, channel)}`,
+    `Tür: ${TYPE_LABELS[ticket?.type] || ticket?.type || "—"}`,
+    `Açan: ${ticket?.ownerId || "—"}`,
+    `Kapatan: ${ticket?.closedBy || "—"}`,
+    `Süre: ${ticketDuration(ticket || {})}`,
+    ""
+  ];
+  return `${header.join("\n")}\n${lines.join("\n\n") || "İleti yok."}\n`;
 }
 
 function durationText(ms) {
@@ -664,18 +705,36 @@ function durationText(ms) {
   return `${hours} sa ${minutes % 60} dk`;
 }
 
-function closeEmbed(ticket, reason, closerId) {
-  const handler = ticket.claimedBy || ticket.handledBy || closerId;
+function ticketDuration(ticket) {
+  const start = ticket?.createdAt || Date.now();
+  const end = ticket?.closedAt || Date.now();
+  return durationText(Math.max(0, end - start));
+}
+
+function receiptEmbed(ticket, rating) {
+  const closer = ticket?.closedBy || ticket?.claimedBy || ticket?.handledBy || null;
+  const score = Number.isInteger(rating) ? rating : Number.isInteger(ticket?.rating) ? ticket.rating : null;
+  const reason = clip(ticket?.closeReason || "", 200);
+  const fields = [
+    { name: "Tür", value: TYPE_LABELS[ticket?.type] || ticket?.type || "—", inline: true },
+    { name: "Açan", value: ticket?.ownerId ? `<@${ticket.ownerId}>` : "—", inline: true },
+    { name: "Kapatan", value: closer ? `<@${closer}>` : "—", inline: true },
+    { name: "Süre", value: ticketDuration(ticket), inline: true },
+    { name: "Puan", value: score ? `${score} / 5` : "—", inline: true }
+  ];
+  if (reason) fields.push({ name: "Sebep", value: reason });
   return panelEmbed({
     title: "Talep kapandı",
-    description: `${emojiText("transcript")} Kayıt log kanalına ve açan kişiye iletildi.`,
-    fields: [
-      { name: `${emojiText("info")} Açan`, value: `<@${ticket.ownerId}>`, inline: true },
-      { name: `${emojiText("claim")} İlgilenen`, value: handler ? `<@${handler}>` : "—", inline: true },
-      { name: "Süre", value: durationText(Date.now() - (ticket.createdAt || Date.now())), inline: true },
-      { name: `${emojiText("ticket")} Tür`, value: TYPE_LABELS[ticket.type] || ticket.type || "—", inline: true },
-      { name: `${emojiText("transcript")} Sebep`, value: clip(reason, 200) || "—" }
-    ]
+    description: score ? "Puanın kaydedildi." : "Talep kapatıldı.",
+    fields
+  });
+}
+
+function closeEmbed(ticket, reason, closerId) {
+  return receiptEmbed({
+    ...ticket,
+    closeReason: reason || ticket?.closeReason,
+    closedBy: ticket?.closedBy || closerId
   });
 }
 
@@ -710,39 +769,43 @@ async function finishClose(interaction, reason) {
   delete db.tickets[interaction.channelId];
   scheduleSave();
 
-  let file = null;
+  let transcript = "";
   try {
-    file = await saveTranscript(interaction.channel);
+    transcript = await saveTranscript(interaction.channel, ticket);
   } catch (err) {
     console.error("[ticket] transcript", err.message);
   }
 
-  const embed = closeEmbed(ticket, reason, interaction.user.id);
-  const attachment = file
-    ? new AttachmentBuilder(file, { name: `ticket-${ticketNumber(ticket, interaction.channel)}.html` })
-    : null;
+  const mentions = { parse: [], users: mentionIds(ticket.ownerId, ticket.closedBy) };
   const logChannel = await interaction.client.channels.fetch(config.channels.adminLog).catch(() => null);
   if (logChannel?.isTextBased?.()) {
-    await logChannel
-      .send({ embeds: [embed], files: attachment ? [attachment] : [] })
-      .catch(() => null);
+    const payload = { embeds: [receiptEmbed(ticket)], allowedMentions: mentions };
+    if (transcript) {
+      payload.files = [
+        new AttachmentBuilder(Buffer.from(transcript, "utf8"), {
+          name: `ticket-${ticketNumber(ticket, interaction.channel)}.txt`
+        })
+      ];
+    }
+    await logChannel.send(payload).catch(() => null);
   }
   const opener = await interaction.client.users.fetch(ticket.ownerId).catch(() => null);
   if (opener) {
     await opener
       .send({
-        embeds: [embed],
-        files: attachment ? [new AttachmentBuilder(file, { name: `ticket-${ticketNumber(ticket, interaction.channel)}.html` })] : [],
-        components: [ratingRow(interaction.channelId)]
+        embeds: [receiptEmbed(ticket)],
+        components: [ratingRow(interaction.channelId)],
+        allowedMentions: mentions
       })
       .catch(() => null);
   }
 
-  await interaction.editReply({ embeds: [embed] });
+  await interaction.editReply({ embeds: [receiptEmbed(ticket)] });
   const channel = interaction.channel;
-  setTimeout(() => {
+  const timer = setTimeout(() => {
     channel?.delete("Talep kapatıldı").catch(() => null);
   }, 5000);
+  timer.unref?.();
 }
 
 async function addUserToTicket(interaction, user) {
@@ -918,12 +981,19 @@ async function routeTicket(interaction) {
     if (archive && String(archive.ownerId) !== interaction.user.id) {
       return note(interaction, "Bu puanlama sana ait değil.");
     }
+    const rating = Number(score);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return note(interaction, "Puan geçersiz.");
     if (archive) {
-      archive.rating = Number(score);
+      archive.rating = rating;
       scheduleSave();
     }
-    await adminLog(interaction.client, "Talep puanı", `<@${interaction.user.id}> · ${score}`);
-    return interaction.update({ content: `Puan: ${score}`, embeds: [], components: [] });
+    await adminLog(interaction.client, "Talep puanı", `<@${interaction.user.id}> · ${rating}`);
+    return interaction.update({
+      content: "",
+      embeds: [receiptEmbed(archive || { ownerId: interaction.user.id, closedAt: Date.now() }, rating)],
+      components: [],
+      attachments: []
+    });
   }
 
   if (id === "ticket:open:bilgi") return serverInfo(interaction);
@@ -1107,11 +1177,16 @@ async function routeTicket(interaction) {
   }
 
   if (id === "ticket:transcript") {
+    if (!canUseBot(interaction.member)) return note(interaction, "Yetkin yok.");
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-    const file = await saveTranscript(interaction.channel);
+    const text = await saveTranscript(interaction.channel, ticket);
     return interaction.editReply({
-      content: "Kayıt alındı.",
-      files: [new AttachmentBuilder(file, { name: path.basename(file) })]
+      content: "Kayıt hazır.",
+      files: [
+        new AttachmentBuilder(Buffer.from(text, "utf8"), {
+          name: `ticket-${ticketNumber(ticket, interaction.channel)}.txt`
+        })
+      ]
     });
   }
 

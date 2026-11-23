@@ -433,11 +433,96 @@ async function main() {
   });
 
   await run("Puan", async () => {
-    db.ticketArchive = { "channel-1": { ownerId: config.ownerId } };
+    db.ticketArchive = {
+      "channel-1": {
+        ownerId: config.ownerId,
+        closedBy: "777777777777777777",
+        type: "support",
+        createdAt: Date.now() - 600000,
+        closedAt: Date.now(),
+        closeReason: "Çözüldü"
+      }
+    };
     const { interaction, calls } = mock("ticket:rate:channel-1:5", { guild: openGuild, channel });
     await tickets.handleTicketInteraction(interaction);
     if (calls[0] !== "update" || db.ticketArchive["channel-1"].rating !== 5) throw new Error("puan");
-    return "puan kaydı";
+    const blob = JSON.stringify(interaction.payload, (key, value) => (value && value.toJSON ? value.toJSON() : value));
+    if (!blob.includes("5 / 5") || !blob.includes("Tür") || !blob.includes("Kapatan")) throw new Error("özet yok");
+    if (interaction.payload.files?.length) throw new Error("puan dosyası");
+    if (interaction.payload.attachments?.length) throw new Error("ek silinmedi");
+    if (interaction.payload.content) throw new Error("ham metin");
+    return "özet embed, dosya yok";
+  });
+
+  await run("Kapanış özeti", async () => {
+    const dm = { payload: null, async send(payload) { this.payload = payload; return { id: "dm" }; } };
+    const log = {
+      payload: null,
+      isTextBased: () => true,
+      async send(payload) { this.payload = payload; return { id: "log" }; }
+    };
+    const messages = [
+      {
+        id: "m1",
+        createdAt: new Date("2026-11-23T21:00:00Z"),
+        author: { tag: "uye#1", username: "uye" },
+        content: "<:creep_ticket:123> Şikayet metni",
+        embeds: [{ title: "Eski başlık", description: "açıklama", fields: [] }],
+        components: [{ type: 17, components: [{ type: 10, content: "Talep paneli" }] }],
+        attachments: { size: 0, values: () => [] }
+      }
+    ];
+    db.tickets["channel-dm"] = {
+      channelId: "channel-dm",
+      ownerId: config.ownerId,
+      type: "support",
+      number: "0008",
+      createdAt: Date.now() - 12 * 60000,
+      closed: false,
+      answers: [],
+      checks: { camera: false, screen: false, rank: false }
+    };
+    const fields = new Map([["reason", { value: "Çözüldü" }]]);
+    const { interaction } = mock("ticket:modal:close", {
+      kind: "modal",
+      guild: openGuild,
+      channelId: "channel-dm",
+      channel: {
+        id: "channel-dm",
+        name: "ticket-0008",
+        guild: openGuild,
+        messages: {
+          fetch: async () => ({
+            size: messages.length,
+            values: () => messages.values(),
+            last: () => messages.at(-1)
+          })
+        },
+        delete: async () => null
+      },
+      client: {
+        user: { id: "bot" },
+        users: { fetch: async (id) => (id === config.ownerId ? dm : null) },
+        channels: { fetch: async (id) => (id === config.channels.adminLog ? log : null) }
+      },
+      fields: { fields, getTextInputValue: () => "Çözüldü" }
+    });
+    await tickets.handleTicketInteraction(interaction);
+    if (dm.payload?.files?.length) throw new Error("üyeye dosya gitti");
+    const dmBlob = JSON.stringify(dm.payload, (key, value) => (value && value.toJSON ? value.toJSON() : value));
+    for (const label of ["Tür", "Açan", "Kapatan", "Süre", "Puan"]) {
+      if (!dmBlob.includes(label)) throw new Error("dm alan " + label);
+    }
+    if (!dmBlob.includes("Destek talebi") || dmBlob.includes("<!doctype")) throw new Error("dm özet");
+    const file = log.payload?.files?.[0];
+    const text = Buffer.isBuffer(file?.attachment) ? file.attachment.toString("utf8") : "";
+    if (!String(file?.name || "").endsWith(".txt")) throw new Error("log dosya adı " + file?.name);
+    if (!text.includes("Şikayet metni") || !text.includes("Talep paneli") || !text.includes("creep_ticket")) {
+      throw new Error("kayıt okunaksız");
+    }
+    if (text.includes("<!doctype") || text.includes("\"type\":17") || text.includes("<p>")) throw new Error("ham kod");
+    if (db.tickets["channel-dm"]) throw new Error("talep açık kaldı");
+    return "üyeye embed, loga düz metin";
   });
 
   await run("Yardım yenile", async () => {
