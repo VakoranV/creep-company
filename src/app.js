@@ -20,6 +20,7 @@ const { handleRegistrationSelect } = require("./systems/registration");
 const { handleHelpInteraction } = require("./systems/help");
 const { handleTournamentReaction, handleTournamentButton } = require("./systems/tournament");
 const { commandData, handleCommand } = require("./commands");
+const { handleFontButton } = require("./systems/fonts");
 const { systemLog, voiceLog, adminLog, shape } = require("./utils/logger");
 
 const client = new Client({
@@ -150,6 +151,10 @@ client.on("interactionCreate", async (interaction) => {
     }
 
     if (interaction.isButton?.()) {
+      if (String(interaction.customId || "").startsWith("font:")) {
+        await handleFontButton(interaction);
+        return;
+      }
       if (isHelpInteraction(interaction)) {
         await handleHelpInteraction(interaction);
         return;
@@ -166,6 +171,13 @@ client.on("interactionCreate", async (interaction) => {
     }
 
     if (interaction.isModalSubmit?.()) {
+      if (String(interaction.customId || "").startsWith("ticket:")) {
+        await handleTicketInteraction(interaction);
+        return;
+      }
+    }
+
+    if (interaction.isUserSelectMenu?.() || interaction.isRoleSelectMenu?.()) {
       if (String(interaction.customId || "").startsWith("ticket:")) {
         await handleTicketInteraction(interaction);
         return;

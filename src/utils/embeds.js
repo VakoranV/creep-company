@@ -79,6 +79,7 @@ function logEmbed(title, description, fields = []) {
 
 module.exports = {
   FILES,
+  asset,
   baseEmbed,
   panelEmbed,
   decorate,

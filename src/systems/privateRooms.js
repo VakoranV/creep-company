@@ -7,7 +7,8 @@ const {
 } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
-const { panelEmbed, success, danger, section, decorate } = require("../utils/embeds");
+const { panelEmbed, success, danger } = require("../utils/embeds");
+const { buildPanel } = require("../utils/panels");
 const { voiceLog, shape } = require("../utils/logger");
 const { canUseBot } = require("../utils/permissions");
 const { cooldown } = require("../utils/safety");
@@ -25,29 +26,24 @@ async function ensureCat(guild) {
   return cat;
 }
 
-function roomPanelEmbed() {
-  return panelEmbed({
-    title: "Özel oda",
-    description: [
-      "Sana ait bir ses kanalı açılır. Görmeyen giremez.",
-      "",
-      section("Kullanım", [
-        "Oda oluştur",
-        "Arkadaşını `/oda-ekle` ile al",
-        "Bitince odamı sil"
-      ]),
-      "",
-      "Kişi başı bir oda."
-    ].join("\n")
-  });
+function roomRows() {
+  return [
+    new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setCustomId("room:create").setLabel("Oda oluştur").setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("room:delete").setLabel("Odamı sil").setStyle(ButtonStyle.Danger)
+    )
+  ];
 }
 
 async function sendPrivateRoomPanel(channel) {
-  const row = new ActionRowBuilder().addComponents(
-    new ButtonBuilder().setCustomId("room:create").setLabel("Oda oluştur").setStyle(ButtonStyle.Primary),
-    new ButtonBuilder().setCustomId("room:delete").setLabel("Odamı sil").setStyle(ButtonStyle.Danger)
+  return channel.send(
+    buildPanel({
+      title: "Özel oda",
+      body: "Sana ait ses kanalı. Görmeyen giremez. Kişi başı bir oda. Davet: `/oda-ekle`.",
+      banner: "welcome",
+      rows: roomRows()
+    })
   );
-  return channel.send({ ...decorate(roomPanelEmbed(), "welcome"), components: [row] });
 }
 
 async function createPrivateRoom(interaction) {

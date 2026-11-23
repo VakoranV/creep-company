@@ -1,4 +1,4 @@
-const { SlashCommandBuilder, ChannelType, MessageFlags, PermissionFlagsBits } = require("discord.js");
+const { SlashCommandBuilder, ChannelType, MessageFlags, PermissionFlagsBits, InteractionContextType } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
 const embeds = require("../utils/embeds");
@@ -26,11 +26,12 @@ const { getUser, rankOf, xpForLevel } = require("../systems/levels");
 const { sendTicketPanel, addUserToTicket } = require("../systems/tickets");
 const { sendPrivateRoomPanel, addToRoom } = require("../systems/privateRooms");
 const { sendRegistrationPanel, setRegistrationRoles } = require("../systems/registration");
-const { sendHelpPanel, helpMainEmbed, helpComponents } = require("../systems/help");
+const { sendHelpPanel, helpPanelPayload } = require("../systems/help");
 const { sendValorantRules } = require("../systems/tournament");
 const { startRecording, stopRecording, listRecordings, joinHomeVoice } = require("../systems/voice");
 const { getStatus } = require("../systems/health");
 const { scanGuild } = require("../systems/autoRole");
+const { handleFontCommand } = require("../systems/fonts");
 
 function deny(interaction, msg) {
   return safeReply(interaction, { content: msg || "Bu komutu kullanamazsın.", ephemeral: true });
@@ -308,6 +309,16 @@ const commandData = [
   new SlashCommandBuilder().setName("otorol-tara").setDescription("Oto rol tara"),
   new SlashCommandBuilder().setName("kurulum").setDescription("Kurulum özeti"),
   new SlashCommandBuilder()
+    .setName("fontsifirla")
+    .setDescription("Kanal adlarını düz yazıya çevirir")
+    .setDefaultMemberPermissions("0")
+    .setContexts(InteractionContextType.Guild),
+  new SlashCommandBuilder()
+    .setName("fontgerial")
+    .setDescription("Son kanal adı yedeğini geri yükler")
+    .setDefaultMemberPermissions("0")
+    .setContexts(InteractionContextType.Guild),
+  new SlashCommandBuilder()
     .setName("turnuva-kurallar")
     .setDescription("Valorant turnuva kurallarını kanala gönder")
     .addChannelOption((o) =>
@@ -323,24 +334,17 @@ const commandData = [
 });
 
 function helpEmbed() {
-  return helpMainEmbed();
-}
-
-function helpReplyComponents() {
-  return helpComponents(true);
+  return helpPanelPayload(true);
 }
 
 async function handleCommand(interaction) {
   const name = interaction.commandName;
+  if (name === "fontsifirla" || name === "fontgerial") return handleFontCommand(interaction);
   const wait = cooldown(`${interaction.user.id}:${name}`, HEAVY[name] || 1500);
   if (wait) return deny(interaction, `${wait} sn bekle.`);
 
   if (name === "yardim" || name === "help") {
-    return safeReply(interaction, {
-      embeds: [helpEmbed()],
-      components: helpReplyComponents(),
-      ephemeral: true
-    });
+    return interaction.reply(helpEmbed());
   }
 
   if (name === "seviye") {
@@ -744,13 +748,10 @@ async function handleCommand(interaction) {
     if (!ch?.isTextBased?.()) {
       return interaction.editReply({ content: "Geçerli bir metin kanalı seç." });
     }
-    const msg = await sendValorantRules(interaction.client, ch.id);
+    await sendValorantRules(interaction.client, ch.id);
     return interaction.editReply({
       embeds: [
-        embeds.success(
-          "Turnuva kuralları gönderildi",
-          `<#${ch.id}>\nMesaj: ${msg.url}\n📖 Tıklayan / emojiye basan → <@&${config.tournament.participantRoleId}>`
-        )
+        embeds.success("Kurallar gönderildi", `<#${ch.id}>`)
       ]
     });
   }

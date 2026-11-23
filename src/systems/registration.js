@@ -6,7 +6,8 @@ const {
 } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
-const { panelEmbed, success, decorate, section } = require("../utils/embeds");
+const { success } = require("../utils/embeds");
+const { buildPanel } = require("../utils/panels");
 const { adminLog, botLog, shape } = require("../utils/logger");
 const { canUseBot, hasFullPower } = require("../utils/permissions");
 const { roleIsDangerous } = require("../utils/safety");
@@ -46,28 +47,18 @@ function registrationComponents() {
   );
 }
 
-function registrationPanelEmbed() {
+function registrationPayload() {
   const roleCount = (db.registration.roles || []).length;
-  return panelEmbed({
+  return buildPanel({
     title: "Kayıt",
-    description: [
-      "Menüden rolünü seç. Aynı gruptaki eski rol kalkar.",
-      "",
-      section("Not", [
-        "Yanlış seçersen destek talebi aç",
-        "Yetkili olmak için destek panelindeki başvuru butonu"
-      ]),
-      "",
-      roleCount ? `${roleCount} rol tanımlı.` : "Henüz rol tanımlanmadı."
-    ].join("\n")
+    body: roleCount ? `${roleCount} rol. Menüden seç. Aynı gruptaki eski rol kalkar.` : "Henüz rol yok.",
+    banner: "welcome",
+    rows: registrationComponents()
   });
 }
 
 async function sendRegistrationPanel(channel) {
-  const msg = await channel.send({
-    ...decorate(registrationPanelEmbed(), "welcome"),
-    components: registrationComponents()
-  });
+  const msg = await channel.send(registrationPayload());
   db.registration.channelId = channel.id;
   db.registration.messageId = msg.id;
   scheduleSave();
@@ -94,8 +85,7 @@ async function setRegistrationRoles(interaction, roleEntries) {
       const ch = await interaction.client.channels.fetch(db.registration.channelId);
       const msg = await ch.messages.fetch(db.registration.messageId);
       await msg.edit({
-        ...decorate(registrationPanelEmbed(), "welcome"),
-        components: registrationComponents()
+        ...registrationPayload()
       });
     } catch {
       /* ignore */

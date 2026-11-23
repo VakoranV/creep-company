@@ -10,6 +10,7 @@ function defaultDb() {
     swears: {},
     levels: {},
     tickets: {},
+    ticketArchive: {},
     ticketCounter: 0,
     privateRooms: {},
     registration: { roles: [], messageId: null, channelId: null },

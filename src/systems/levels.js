@@ -42,7 +42,7 @@ async function handleLevelMessage(message) {
   if (!result?.leveled) return;
   const m = await message.channel
     .send({
-      embeds: [info("Seviye", `${message.author} artık **${result.level}. seviye**.`)]
+      embeds: [info("Seviye", `${message.author} · **${result.level}**`)]
     })
     .catch(() => null);
   if (m) setTimeout(() => m.delete().catch(() => null), 6000);

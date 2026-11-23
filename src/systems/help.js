@@ -4,8 +4,10 @@ const {
   ButtonBuilder,
   ButtonStyle
 } = require("discord.js");
+const { MessageFlags } = require("discord.js");
 const config = require("../config");
-const { panelEmbed, section, decorate } = require("../utils/embeds");
+const { panelEmbed } = require("../utils/embeds");
+const { buildPanel } = require("../utils/panels");
 const { canUseBot } = require("../utils/permissions");
 const { shape } = require("../utils/logger");
 
@@ -14,17 +16,17 @@ const HELP_SELECT = "help:category";
 function helpMainEmbed() {
   return panelEmbed({
     title: "Yardım",
-    description: [
-      "Kategori seç. Yetkili komutları sadece yetkili kanalında çalışır.",
-      "",
-      `Komut odası: <#${config.channels.staffCommands}>`,
-      `Küfür hakkı: ${config.swearLimit}`
-    ].join("\n"),
-    fields: [
-      { name: "Destek", value: "Talep, başvuru, özel oda", inline: true },
-      { name: "Güvenlik", value: "Küfür filtresi, anti-nuke", inline: true },
-      { name: "Topluluk", value: "Seviye, duyuru, kayıt", inline: true }
-    ]
+    description: `Kategori seç.\nKomut odası: <#${config.channels.staffCommands}>\nKüfür hakkı: ${config.swearLimit}`
+  });
+}
+
+function helpPanelPayload(ephemeral = false) {
+  return buildPanel({
+    title: "Yardım",
+    body: `Kategori seç.\nKomut odası: <#${config.channels.staffCommands}>\nKüfür hakkı: ${config.swearLimit}`,
+    banner: "help",
+    rows: helpComponents(true),
+    ephemeral
   });
 }
 
@@ -58,117 +60,43 @@ function categoryEmbed(key) {
     mod: {
       title: "Moderasyon",
       body: [
-        section("Ceza", [
-          "`/ban` — Kalıcı ban",
-          "`/kick` — Sunucudan at",
-          "`/timeout` — Süreli susturma",
-          "`/timeout-kaldir` — Susturmayı kaldır",
-          "`/unban` — Ban kaldır (ID ile)"
-        ]),
-        "",
-        section("Uyarı & Temizlik", [
-          "`/uyar` · `/uyarilar` · `/uyari-sil`",
-          "`/temizle` — Toplu mesaj sil (1–100)"
-        ]),
-        "",
-        section("Kanal & Üye", [
-          "`/kilitle` · `/kilit-ac` · `/slowmode`",
-          "`/nick` · `/rol-ver` · `/rol-al`",
-          "`/oda-ac` · `/oda-sil`",
-          "`/ses-at` · `/ses-tasi`"
-        ])
+        "`/ban` `/kick` `/timeout` `/timeout-kaldir` `/unban`",
+        "`/uyar` `/uyarilar` `/uyari-sil` `/temizle`",
+        "`/kilitle` `/kilit-ac` `/slowmode` `/nick`",
+        "`/rol-ver` `/rol-al` `/oda-ac` `/oda-sil`",
+        "`/ses-at` `/ses-tasi`"
       ].join("\n")
     },
     ticket: {
       title: "Destek ve oda",
       body: [
-        section("Destek paneli", [
-          "Menüden tür seç → özel kanal açılır",
-          "**Genel Destek** — yardım & sorun",
-          "**Şikayet** — kullanıcı / ihlal bildirimi",
-          "**Diğer** — kalan konular",
-          "**Yetkili Başvurusu** — yeşil buton"
-        ]),
-        "",
-        section("Ticket içi (yetkili)", [
-          "**Üstlen** — ticketi claimle",
-          "**Üye Ekle** — `/ticket-ekle` ile davet",
-          "**Sınırsız** — slowmode kaldır",
-          "**Geçmiş** — transcript kaydet",
-          "**Kapat** — kanalı sil (5 sn)"
-        ]),
-        "",
-        section("Özel ses odası", [
-          "**Oda Oluştur** — kişisel ses kanalı",
-          "**Odamı Sil** — kendi odanı kapat",
-          "`/oda-ekle` — arkadaşını odaya al"
-        ])
+        "Destek Talebi, Onaylı Rol, Rank Doğrula, Mod Başvuru.",
+        "Talep içinde devral, kapat, üye ekle.",
+        "`/oda-ekle` özel odaya üye alır."
       ].join("\n")
     },
     community: {
       title: "Topluluk",
       body: [
-        section("Seviye", [
-          "`/seviye` — XP ve seviye bilgisi",
-          "`/siralama` — liderlik tablosu",
-          "Mesaj yazarak XP kazanırsın (cooldown var)"
-        ]),
-        "",
-        section("Duyuru (yetkili)", [
-          "`/duyuru` — duyuru kanalına gönder",
-          "`/duyurular` — geçmiş duyurular"
-        ]),
-        "",
-        section("Kayıt paneli", [
-          "Menüden kayıt rolünü seç",
-          "Yanlış rol için yetkiliye ticket aç",
-          "Yetkili: `/kayit-rol-ekle` ile rol tanımla"
-        ])
+        "`/seviye` `/siralama`",
+        "`/duyuru` `/duyurular`",
+        "Kayıt rolü menüden seçilir."
       ].join("\n")
     },
     security: {
       title: "Güvenlik",
       body: [
-        section("Küfür filtresi", [
-          `Herkesin **${config.swearLimit} hak** vardır`,
-          "Aşımda mesaj silinir + timeout",
-          "Kaçırma denemeleri (a...mk vb.) engellenir",
-          "`/kufur-bilgi` — kalan hakkını gör"
-        ]),
-        "",
-        section("Koruma", [
-          "Anti-nuke: toplu ban/kick/kanal silme",
-          "Otomatik rol: yeni üyelere üye rolü",
-          "Tüm işlemler log kanallarına düşer"
-        ]),
-        "",
-        section("Log kanalları", [
-          `Bot: <#${config.channels.botLog}>`,
-          `Admin: <#${config.channels.adminLog}>`,
-          `Ses: <#${config.channels.voiceLog}>`,
-          `Sistem: <#${config.channels.systemLog}>`
-        ])
+        `Küfür hakkı: ${config.swearLimit}. Aşımda mesaj silinir.`,
+        "`/kufur-bilgi`",
+        `Log: <#${config.channels.adminLog}>`
       ].join("\n")
     },
     staff: {
       title: "Yetkili",
       body: [
-        `Komutlar **yalnızca** <#${config.channels.staffCommands}> kanalında kullanılır.`,
-        "",
-        section("Panel kurulum", [
-          "`/panel tur:ticket` — destek paneli",
-          "`/panel tur:kayit` — kayıt paneli",
-          "`/panel tur:oda` — özel oda paneli",
-          "`/panel tur:yardim` — bu rehber paneli"
-        ]),
-        "",
-        section("Ek yetkili", [
-          "`/kufur-sifirla` · `/otorol-tara`",
-          "`/ses-kayit` · `/ses-yenile` · `/bot-durum`",
-          "`/kurulum` — yapımcı özet"
-        ]),
-        "",
-        "*Üst yetki rolleri tam moderasyon + ses kaydı kullanabilir.*"
+        `Komutlar <#${config.channels.staffCommands}> kanalında kullanılır.`,
+        "`/panel` ticket, kayit, oda, yardim",
+        "`/kufur-sifirla` `/otorol-tara` `/bot-durum`"
       ].join("\n")
     }
   };
@@ -181,10 +109,7 @@ function categoryEmbed(key) {
 }
 
 async function sendHelpPanel(channel) {
-  return channel.send({
-    ...decorate(helpMainEmbed(), "help"),
-    components: helpComponents(true)
-  });
+  return channel.send(helpPanelPayload(false));
 }
 
 async function handleHelpInteraction(interaction) {
@@ -208,10 +133,8 @@ async function handleHelpInteraction(interaction) {
   }
 
   if (interaction.isButton() && interaction.customId === "help:refresh") {
-    await interaction.update({
-      ...decorate(helpMainEmbed(), "help"),
-      components: helpComponents(true)
-    });
+    const ephemeral = Boolean(interaction.message?.flags?.has?.(MessageFlags.Ephemeral));
+    await interaction.update(helpPanelPayload(ephemeral));
     return true;
   }
 
@@ -220,6 +143,7 @@ async function handleHelpInteraction(interaction) {
 
 module.exports = {
   helpMainEmbed,
+  helpPanelPayload,
   helpComponents,
   helpSelectRow,
   categoryEmbed,

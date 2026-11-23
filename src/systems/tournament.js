@@ -1,7 +1,8 @@
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { ActionRowBuilder, ButtonBuilder, ButtonStyle, MessageFlags } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
-const { panelEmbed, decorate } = require("../utils/embeds");
+const { panelEmbed } = require("../utils/embeds");
+const { text, sep, withBanner, withThumb, bannerFiles, ContainerBuilder } = require("../utils/panels");
 const { adminLog, botLog, shape } = require("../utils/logger");
 
 const BOOK_EMOJI = "📖";
@@ -72,11 +73,10 @@ function rulesEmbed() {
         ].join("\n")
       },
       {
-        name: "Organizasyon",
-        value: "Creep E-Spor ve Dijital Sporlar Derneği"
-      }
-    ],
-    footerLine: "Katılımcı rolü için butona bas veya mesajdaki kitap tepkisine tıkla."
+      name: "Organizasyon",
+      value: "Creep E-Spor ve Dijital Sporlar Derneği"
+    }
+  ]
   });
 }
 
@@ -84,7 +84,7 @@ function acceptButtonRow() {
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
       .setCustomId("tournament:accept")
-      .setLabel("Kuralları kabul ediyorum")
+      .setLabel("Kabul ediyorum")
       .setStyle(ButtonStyle.Success)
   );
 }
@@ -119,9 +119,29 @@ async function sendValorantRules(client, channelId = config.tournament.rulesChan
     throw new Error("Turnuva kanalı bulunamadı: " + channelId);
   }
 
+  const embed = rulesEmbed();
+  const chunks = [];
+  let current = "";
+  for (const field of embed.data.fields || []) {
+    const block = `**${field.name}**\n${field.value}`;
+    if (current && current.length + block.length > 3500) {
+      chunks.push(current);
+      current = block;
+    } else {
+      current = current ? `${current}\n\n${block}` : block;
+    }
+  }
+  if (current) chunks.push(current);
+  const container = new ContainerBuilder().setAccentColor(config.brand.accent);
+  withBanner(container, "tournament");
+  withThumb(container, `## ${RULES_TITLE}`);
+  container.addSeparatorComponents(sep());
+  for (const chunk of chunks) container.addTextDisplayComponents(text(chunk));
+  container.addActionRowComponents(acceptButtonRow());
   const msg = await channel.send({
-    ...decorate(rulesEmbed(), "tournament"),
-    components: [acceptButtonRow()],
+    components: [container],
+    files: bannerFiles("tournament"),
+    flags: MessageFlags.IsComponentsV2,
     allowedMentions: { parse: [] }
   });
 

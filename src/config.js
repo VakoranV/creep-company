@@ -48,7 +48,8 @@ const config = {
   },
   tickets: {
     categoryName: "CREEP Tickets",
-    staffApplyCategoryName: "CREEP Yetki Başvuru"
+    staffApplyCategoryName: "CREEP Yetki Başvuru",
+    verifiedRoleId: process.env.VERIFIED_ROLE_ID || ""
   },
   rooms: {
     categoryName: "CREEP Özel Odalar"
