@@ -7,7 +7,8 @@ const {
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
 const { success } = require("../utils/embeds");
-const { buildPanel } = require("../utils/panels");
+const { buildPanel, guildIcon } = require("../utils/panels");
+const { emojiText } = require("../utils/emoji");
 const { adminLog, botLog, shape } = require("../utils/logger");
 const { canUseBot, hasFullPower } = require("../utils/permissions");
 const { roleIsDangerous } = require("../utils/safety");
@@ -47,14 +48,23 @@ function registrationComponents() {
   );
 }
 
-function registrationPayload() {
+function registrationPayload(guild) {
   const roleCount = (db.registration.roles || []).length;
   return buildPanel({
+    kicker: guild?.name || "CREEP E-SPOR",
     title: "Kayıt",
+    icon: guildIcon(guild),
     sections: [
-      roleCount ? `🎖️ **${roleCount} rol** tanımlı. Menüden seç.` : "Henüz rol yok.",
-      "Aynı gruptaki eski rol kalkar.",
-      "Yanlış rol için destek talebi aç."
+      {
+        title: "Roller",
+        body: roleCount
+          ? `${emojiText("badge")} **${roleCount} rol** var. Menüden seç.`
+          : `${emojiText("warn")} Henüz rol yok.`
+      },
+      {
+        title: "Not",
+        body: "Aynı gruptaki eski rol kalkar.\nYanlış rol için destek talebi aç."
+      }
     ],
     footer: "Creep E-Spor",
     banner: "welcome",
@@ -63,7 +73,7 @@ function registrationPayload() {
 }
 
 async function sendRegistrationPanel(channel) {
-  const msg = await channel.send(registrationPayload());
+  const msg = await channel.send(registrationPayload(channel.guild));
   db.registration.channelId = channel.id;
   db.registration.messageId = msg.id;
   scheduleSave();
@@ -90,7 +100,7 @@ async function setRegistrationRoles(interaction, roleEntries) {
       const ch = await interaction.client.channels.fetch(db.registration.channelId);
       const msg = await ch.messages.fetch(db.registration.messageId);
       await msg.edit({
-        ...registrationPayload()
+        ...registrationPayload(guild)
       });
     } catch {
       /* ignore */

@@ -7,7 +7,8 @@ const {
 const { MessageFlags } = require("discord.js");
 const config = require("../config");
 const { panelEmbed } = require("../utils/embeds");
-const { buildPanel } = require("../utils/panels");
+const { buildPanel, guildIcon } = require("../utils/panels");
+const { buttonEmoji, emojiText } = require("../utils/emoji");
 const { canUseBot } = require("../utils/permissions");
 const { shape } = require("../utils/logger");
 
@@ -20,13 +21,20 @@ function helpMainEmbed() {
   });
 }
 
-function helpPanelPayload(ephemeral = false) {
+function helpPanelPayload(ephemeral = false, guild = null) {
   return buildPanel({
+    kicker: guild?.name || "CREEP E-SPOR",
     title: "Yardım",
+    icon: guildIcon(guild),
     sections: [
-      "Kategori seç.",
-      `📌 Komut odası: <#${config.channels.staffCommands}>`,
-      `🚫 Küfür hakkı: ${config.swearLimit}`
+      {
+        title: "Komutlar",
+        body: [
+          `${emojiText("info")} Kategori seç.`,
+          `${emojiText("shield")} Komut odası: <#${config.channels.staffCommands}>`,
+          `${emojiText("warn")} Küfür hakkı: ${config.swearLimit}`
+        ].join("\n")
+      }
     ],
     footer: "Creep E-Spor",
     banner: "help",
@@ -37,13 +45,13 @@ function helpPanelPayload(ephemeral = false) {
 
 function helpSelectRow(includeStaff = true) {
   const options = [
-    { label: "Moderasyon", value: "mod", description: "Ban, kick, timeout, uyarı", emoji: "🛡️" },
-    { label: "Destek ve oda", value: "ticket", description: "Talep, başvuru, ses odası", emoji: "🎫" },
-    { label: "Topluluk", value: "community", description: "Seviye, duyuru, kayıt", emoji: "🏆" },
-    { label: "Güvenlik", value: "security", description: "Küfür limiti, koruma", emoji: "🚫" }
+    { label: "Moderasyon", value: "mod", description: "Ban, kick, timeout, uyarı", emoji: buttonEmoji("shield") },
+    { label: "Destek ve oda", value: "ticket", description: "Talep, başvuru, ses odası", emoji: buttonEmoji("ticket") },
+    { label: "Topluluk", value: "community", description: "Seviye, duyuru, kayıt", emoji: buttonEmoji("rank") },
+    { label: "Güvenlik", value: "security", description: "Küfür limiti, koruma", emoji: buttonEmoji("warn") }
   ];
   if (includeStaff) {
-    options.push({ label: "Yetkili", value: "staff", description: "Panel ve ek komutlar" });
+    options.push({ label: "Yetkili", value: "staff", description: "Panel ve ek komutlar", emoji: buttonEmoji("badge") });
   }
   return new ActionRowBuilder().addComponents(
     new StringSelectMenuBuilder().setCustomId(HELP_SELECT).setPlaceholder("Kategori seç").addOptions(options)
@@ -54,7 +62,7 @@ function helpComponents(includeStaff = true) {
   const rows = [helpSelectRow(includeStaff)];
   rows.push(
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("help:refresh").setLabel("Yenile").setEmoji("🔄").setStyle(ButtonStyle.Secondary)
+      new ButtonBuilder().setCustomId("help:refresh").setLabel("Yenile").setEmoji(buttonEmoji("loading")).setStyle(ButtonStyle.Secondary)
     )
   );
   return rows;
@@ -114,7 +122,7 @@ function categoryEmbed(key) {
 }
 
 async function sendHelpPanel(channel) {
-  return channel.send(helpPanelPayload(false));
+  return channel.send(helpPanelPayload(false, channel.guild));
 }
 
 async function handleHelpInteraction(interaction) {
@@ -139,7 +147,7 @@ async function handleHelpInteraction(interaction) {
 
   if (interaction.isButton() && interaction.customId === "help:refresh") {
     const ephemeral = Boolean(interaction.message?.flags?.has?.(MessageFlags.Ephemeral));
-    await interaction.update(helpPanelPayload(ephemeral));
+    await interaction.update(helpPanelPayload(ephemeral, interaction.guild));
     return true;
   }
 

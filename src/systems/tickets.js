@@ -19,7 +19,8 @@ const path = require("node:path");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
 const { panelEmbed, success, danger } = require("../utils/embeds");
-const { buildPanel, text, sep, withBanner, withThumb, bannerFiles, ContainerBuilder } = require("../utils/panels");
+const { buildPanel, text, sep, withBanner, withThumb, bannerFiles, guildIcon, ContainerBuilder } = require("../utils/panels");
+const { buttonEmoji, emojiText } = require("../utils/emoji");
 const { adminLog, shape } = require("../utils/logger");
 const { canUseBot, canAssignRole } = require("../utils/permissions");
 const { cooldown, clip, roleIsDangerous } = require("../utils/safety");
@@ -57,7 +58,7 @@ async function fail(interaction, err, where) {
   const detail = err?.rawError ? JSON.stringify(err.rawError).slice(0, 400) : err?.message || String(err);
   console.error("[ticket]", where, detail);
   await adminLog(interaction.client, "Talep hatası", `${where} · ${String(err?.message || err).slice(0, 180)}`).catch(() => null);
-  await note(interaction, "İşlem tamamlanamadı. Tekrar dene.").catch(() => null);
+  await note(interaction, `${emojiText("error")} İşlem tamamlanamadı. Tekrar dene.`).catch(() => null);
 }
 
 async function ensureCategory(guild, name) {
@@ -92,29 +93,29 @@ function ticketNumber(ticket, channel) {
   return match ? match[1] : "----";
 }
 
-function checkButton(key, label, emoji, ticket) {
+function checkButton(key, label, emojiKey, ticket) {
   const on = Boolean(ticket.checks?.[key]);
   return new ButtonBuilder()
     .setCustomId(`ticket:check:${key}`)
     .setLabel(on ? `${label} tamam` : label)
-    .setEmoji(emoji)
+    .setEmoji(buttonEmoji(emojiKey))
     .setStyle(on ? ButtonStyle.Success : ButtonStyle.Secondary);
 }
 
-function btn(id, label, emoji, style) {
-  return new ButtonBuilder().setCustomId(id).setLabel(label).setEmoji(emoji).setStyle(style);
+function btn(id, label, emojiKey, style) {
+  return new ButtonBuilder().setCustomId(id).setLabel(label).setEmoji(buttonEmoji(emojiKey)).setStyle(style);
 }
 
 function openRows() {
   return [
     new ActionRowBuilder().addComponents(
-      btn("ticket:open:destek", "Destek Talebi", "🎫", ButtonStyle.Primary),
-      btn("ticket:open:rank", "Rank Doğrula", "🎮", ButtonStyle.Secondary),
-      btn("ticket:open:onayli", "Onaylı Rol", "✅", ButtonStyle.Secondary)
+      btn("ticket:open:destek", "Destek Talebi", "ticket", ButtonStyle.Primary),
+      btn("ticket:open:rank", "Rank Doğrula", "rank", ButtonStyle.Secondary),
+      btn("ticket:open:onayli", "Onaylı Rol", "verified", ButtonStyle.Secondary)
     ),
     new ActionRowBuilder().addComponents(
-      btn("ticket:open:mod", "Mod Başvuru", "🛡️", ButtonStyle.Secondary),
-      btn("ticket:open:bilgi", "Sunucu Bilgisi", "ℹ️", ButtonStyle.Secondary)
+      btn("ticket:open:mod", "Mod Başvuru", "badge", ButtonStyle.Secondary),
+      btn("ticket:open:bilgi", "Sunucu Bilgisi", "info", ButtonStyle.Secondary)
     )
   ];
 }
@@ -122,31 +123,31 @@ function openRows() {
 function ticketRows(ticket) {
   const rows = [
     new ActionRowBuilder().addComponents(
-      btn("ticket:claim", "Talebi Devral", "✋", ButtonStyle.Primary),
-      btn("ticket:close", "Kapat", "🔒", ButtonStyle.Danger)
+      btn("ticket:claim", "Talebi Devral", "claim", ButtonStyle.Primary),
+      btn("ticket:close", "Kapat", "lock", ButtonStyle.Danger)
     )
   ];
   if (ticket.type === "verified") {
     rows.push(
       new ActionRowBuilder().addComponents(
-        checkButton("camera", "Kamera", "🎥", ticket),
-        checkButton("screen", "Ekran", "🖥️", ticket),
-        checkButton("rank", "Rank", "🎯", ticket)
+        checkButton("camera", "Kamera", "camera", ticket),
+        checkButton("screen", "Ekran", "screen", ticket),
+        checkButton("rank", "Rank", "rank", ticket)
       )
     );
   } else if (ticket.type === "rank") {
     rows.push(
       new ActionRowBuilder().addComponents(
-        checkButton("screen", "Ekran", "🖥️", ticket),
-        checkButton("rank", "Rank", "🎯", ticket)
+        checkButton("screen", "Ekran", "screen", ticket),
+        checkButton("rank", "Rank", "rank", ticket)
       )
     );
   }
   if (ticket.type === "verified" || ticket.type === "rank") {
     rows.push(
       new ActionRowBuilder().addComponents(
-        btn("ticket:approve", "Onayla", "✅", ButtonStyle.Success),
-        btn("ticket:deny", "Reddet", "❌", ButtonStyle.Danger)
+        btn("ticket:approve", "Onayla", "success", ButtonStyle.Success),
+        btn("ticket:deny", "Reddet", "error", ButtonStyle.Danger)
       )
     );
   }
@@ -169,16 +170,26 @@ function ticketRows(ticket) {
   return rows;
 }
 
-function ticketPanelPayload() {
+function ticketPanelPayload(guild) {
   return buildPanel({
-    title: "Destek ve Ticket",
+    kicker: guild?.name || "CREEP E-SPOR",
+    title: "Destek",
+    icon: guildIcon(guild),
     sections: [
-      "🎫 **Destek Talebi** — Şikayet veya yardım. Üye seçmek zorunlu değil.",
-      "🎮 **Rank Doğrula** — Ekran paylaşımı ile rank kontrolü.",
-      "✅ **Onaylı Rol** — Kamera, ekran paylaşımı ve rank doğrulama şart.",
-      "🛡️ **Mod Başvuru** — Yetkili başvurusu. Kanalı yalnız yetkililer görür.",
-      "ℹ️ **Sunucu Bilgisi** — Sunucu özeti. Talep açmaz.",
-      "**Kurallar**\nAynı anda tek açık talep.\nDönüş sıra iledir.\nBoş veya spam talep kapatılır."
+      {
+        title: "Seçenekler",
+        body: [
+          `${emojiText("ticket")} **Destek Talebi** — Şikayet ya da yardım. Üye seçmek zorunlu değil.`,
+          `${emojiText("rank")} **Rank Doğrula** — Ekran paylaşımı ile rank kontrolü.`,
+          `${emojiText("verified")} **Onaylı Rol** — Kamera, ekran ve rank doğrulaması şart.`,
+          `${emojiText("badge")} **Mod Başvuru** — Yetkili başvurusu. Kanalı yalnız yetkililer görür.`,
+          `${emojiText("info")} **Sunucu Bilgisi** — Kısa özet. Talep açmaz.`
+        ].join("\n")
+      },
+      {
+        title: `${emojiText("shield")} Kurallar`,
+        body: "Aynı anda tek açık talep.\nDönüş sırayla yapılır.\nBoş ya da spam talep kapatılır."
+      }
     ],
     footer: "Creep E-Spor",
     banner: "ticket",
@@ -197,12 +208,13 @@ function answerLines(ticket) {
 }
 
 function checkLines(ticket) {
-  const mark = (key, label) => `${label}: ${ticket.checks?.[key] ? "tamam" : "bekliyor"}`;
+  const mark = (key, label, icon) =>
+    `${emojiText(icon)} ${label}: ${ticket.checks?.[key] ? "tamam" : "bekliyor"}`;
   if (ticket.type === "verified") {
-    return [mark("camera", "Kamera"), mark("screen", "Ekran"), mark("rank", "Rank")].join("\n");
+    return [mark("camera", "Kamera", "camera"), mark("screen", "Ekran", "screen"), mark("rank", "Rank", "rank")].join("\n");
   }
   if (ticket.type === "rank") {
-    return [mark("screen", "Ekran"), mark("rank", "Rank")].join("\n");
+    return [mark("screen", "Ekran", "screen"), mark("rank", "Rank", "rank")].join("\n");
   }
   return "";
 }
@@ -213,29 +225,41 @@ function ticketPayload(ticket, channel) {
   const claim = ticket.claimedBy ? `<@${ticket.claimedBy}>` : "Bekliyor";
   const decision =
     ticket.decision === "approved" ? "Onaylandı" : ticket.decision === "denied" ? "Reddedildi" : "Bekliyor";
-  const parts = [
-    `**Tür**\n${TYPE_LABELS[ticket.type] || ticket.type}`,
-    `**Açan**\n<@${ticket.ownerId}>`,
-    `**Zaman**\n<t:${Math.floor((ticket.createdAt || Date.now()) / 1000)}:f>`,
-    `**Devralan**\n${claim}`,
-    `**Sonuç**\n${decision}`
+  const icon = guildIcon(channel?.guild);
+  const resultKey = ticket.decision === "approved" ? "success" : ticket.decision === "denied" ? "error" : "warn";
+  const groups = [
+    {
+      title: "Talep",
+      body: [
+        `${emojiText("ticket")} **Tür** — ${TYPE_LABELS[ticket.type] || ticket.type}`,
+        `${emojiText("info")} **Açan** — <@${ticket.ownerId}>`,
+        `**Zaman** — <t:${Math.floor((ticket.createdAt || Date.now()) / 1000)}:f>`,
+        `${emojiText("claim")} **Devralan** — ${claim}`,
+        `${emojiText(resultKey)} **Sonuç** — ${decision}`
+      ].join("\n")
+    }
   ];
   if (ticket.type === "verified") {
-    parts.push("**Şartlar**\nKamera açma, ekran paylaşımı ve rank doğrulama.");
+    groups.push({ title: `${emojiText("shield")} Şartlar`, body: "Kamera açma, ekran paylaşımı ve rank doğrulama." });
   } else if (ticket.type === "rank") {
-    parts.push("**Şart**\nEkran paylaşımı ile rank doğrulama.");
+    groups.push({ title: `${emojiText("rank")} Şart`, body: "Ekran paylaşımı ile rank doğrulama." });
   }
   const checks = checkLines(ticket);
-  if (checks) parts.push(`**Kontrol**\n${checks}`);
+  if (checks) groups.push({ title: "Kontrol", body: checks });
   const answers = answerLines(ticket);
-  if (answers) parts.push(answers);
+  if (answers) groups.push({ title: "Yanıtlar", body: answers });
+  groups.push({
+    title: "Üyeler",
+    body: `${emojiText("add")} Eklemek için alttaki menüyü kullan.\n${emojiText("remove")} Çıkarmak için ikinci menüyü kullan.`
+  });
 
   const container = new ContainerBuilder().setAccentColor(config.brand.accent);
   withBanner(container, "ticket");
-  withThumb(container, `## 🎫 Destek ve Ticket\nTalep #${num}`);
-  for (const part of parts) {
-    container.addSeparatorComponents(sep());
-    container.addTextDisplayComponents(text(part.slice(0, 4000)));
+  withThumb(container, `-# ${channel?.guild?.name || "CREEP E-SPOR"}\n## Destek\nTalep #${num}`, icon);
+  for (const group of groups) {
+    container.addSeparatorComponents(sep(true));
+    container.addTextDisplayComponents(text(`### ${group.title}`));
+    container.addTextDisplayComponents(text(group.body.slice(0, 4000)));
   }
   container.addSeparatorComponents(sep());
   container.addTextDisplayComponents(text("-# Creep E-Spor"));
@@ -244,14 +268,14 @@ function ticketPayload(ticket, channel) {
   const users = [ticket.ownerId, ticket.claimedBy, ticket.targetId].filter(Boolean);
   return {
     components: [container],
-    files: bannerFiles("ticket"),
+    files: bannerFiles("ticket", { mark: !icon }),
     flags: MessageFlags.IsComponentsV2,
     allowedMentions: { users, roles: [config.roles.staff] }
   };
 }
 
 async function sendTicketPanel(channel) {
-  return channel.send(ticketPanelPayload());
+  return channel.send(ticketPanelPayload(channel.guild));
 }
 
 function inputLabel(customId, label, style, max, min = 1) {
@@ -268,7 +292,7 @@ function inputLabel(customId, label, style, max, min = 1) {
 function destekPrompt() {
   return {
     flags: MessageFlags.Ephemeral,
-    content: "Şikayet ettiğin üyeyi seçebilirsin. Zorunlu değil. Sonra Devam'a bas.",
+    content: `${emojiText("ticket")} Şikayet ettiğin üyeyi seçebilirsin. Zorunlu değil. Sonra Devam.`,
     components: [
       new ActionRowBuilder().addComponents(
         new UserSelectMenuBuilder()
@@ -278,7 +302,7 @@ function destekPrompt() {
           .setMaxValues(1)
       ),
       new ActionRowBuilder().addComponents(
-        btn("ticket:destek-devam", "Devam", "➡️", ButtonStyle.Primary)
+        btn("ticket:destek-devam", "Devam", "ticket", ButtonStyle.Primary)
       )
     ]
   };
@@ -359,19 +383,19 @@ async function createTicket(interaction, typeOrOpts) {
   const open = findOpen(interaction.user.id);
   if (open) {
     return respond(interaction, {
-      embeds: [panelEmbed({ title: "Açık talebin var", description: `<#${open.channelId}>`, color: config.brand.warn })],
+      embeds: [panelEmbed({ title: "Açık talebin var", description: `${emojiText("warn")} <#${open.channelId}>`, color: config.brand.warn })],
       ephemeral: true
     });
   }
   const wait = cooldown(`ticket:${interaction.user.id}`, 15000);
-  if (wait) return note(interaction, `${wait} sn bekle.`);
+  if (wait) return note(interaction, `${emojiText("warn")} ${wait} sn bekle.`);
   if (!interaction.deferred && !interaction.replied) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   }
 
   await interaction.guild.roles.fetch().catch(() => null);
   if (!interaction.guild.roles.cache.has(config.roles.staff)) {
-    return note(interaction, "Yetkili rolü bulunamadı. Talep açılmadı.");
+    return note(interaction, `${emojiText("error")} Yetkili rolü bulunamadı. Talep açılmadı.`);
   }
   const category = await ensureCategory(
     interaction.guild,
@@ -451,7 +475,7 @@ async function createTicket(interaction, typeOrOpts) {
     `<#${channel.id}> · <@${interaction.user.id}> · ${TYPE_LABELS[type] || type}`
   );
 
-  return respond(interaction, { embeds: [success("Talep açıldı", `<#${channel.id}>`)], ephemeral: true });
+  return respond(interaction, { embeds: [success("Talep açıldı", `${emojiText("success")} <#${channel.id}>`)], ephemeral: true });
 }
 
 function htmlEscape(value) {
@@ -496,13 +520,13 @@ function closeEmbed(ticket, reason, closerId) {
   const handler = ticket.claimedBy || ticket.handledBy || closerId;
   return panelEmbed({
     title: "Talep kapandı",
-    description: "Kayıt log kanalına ve açan kişiye iletildi.",
+    description: `${emojiText("transcript")} Kayıt log kanalına ve açan kişiye iletildi.`,
     fields: [
-      { name: "👤 Açan", value: `<@${ticket.ownerId}>`, inline: true },
-      { name: "✋ İlgilenen", value: handler ? `<@${handler}>` : "—", inline: true },
-      { name: "⏱️ Süre", value: durationText(Date.now() - (ticket.createdAt || Date.now())), inline: true },
-      { name: "📁 Tür", value: TYPE_LABELS[ticket.type] || ticket.type || "—", inline: true },
-      { name: "📝 Sebep", value: clip(reason, 200) || "—" }
+      { name: `${emojiText("info")} Açan`, value: `<@${ticket.ownerId}>`, inline: true },
+      { name: `${emojiText("claim")} İlgilenen`, value: handler ? `<@${handler}>` : "—", inline: true },
+      { name: "Süre", value: durationText(Date.now() - (ticket.createdAt || Date.now())), inline: true },
+      { name: `${emojiText("ticket")} Tür`, value: TYPE_LABELS[ticket.type] || ticket.type || "—", inline: true },
+      { name: `${emojiText("transcript")} Sebep`, value: clip(reason, 200) || "—" }
     ]
   });
 }
@@ -513,6 +537,7 @@ function ratingRow(channelId) {
       new ButtonBuilder()
         .setCustomId(`ticket:rate:${channelId}:${score}`)
         .setLabel(String(score))
+        .setEmoji(buttonEmoji("star"))
         .setStyle(ButtonStyle.Secondary)
     )
   );
@@ -628,11 +653,13 @@ async function serverInfo(interaction) {
     `Kanal: ${guild.channels.cache.size}`,
     `Takviye: ${guild.premiumSubscriptionCount || 0}`,
     `Kuruluş: <t:${Math.floor(guild.createdTimestamp / 1000)}:D>`,
-    "Ayrıntı için 🎫 Destek Talebi aç."
+    `${emojiText("ticket")} Ayrıntı için Destek Talebi aç.`
   ].join("\n");
   const payload = buildPanel({
-    title: "Sunucu Bilgisi",
-    sections: [body],
+    kicker: guild.name,
+    title: "Sunucu",
+    icon: guildIcon(guild),
+    sections: [{ title: `${emojiText("info")} Özet`, body }],
     footer: "Creep E-Spor",
     banner: "help",
     ephemeral: true
@@ -889,8 +916,8 @@ async function routeTicket(interaction) {
       content: "Talep kapatılsın mı?",
       components: [
         new ActionRowBuilder().addComponents(
-          new ButtonBuilder().setCustomId("ticket:close-yes").setLabel("Onayla").setStyle(ButtonStyle.Danger),
-          new ButtonBuilder().setCustomId("ticket:close-no").setLabel("İptal").setStyle(ButtonStyle.Secondary)
+          new ButtonBuilder().setCustomId("ticket:close-yes").setLabel("Onayla").setEmoji(buttonEmoji("lock")).setStyle(ButtonStyle.Danger),
+          new ButtonBuilder().setCustomId("ticket:close-no").setLabel("İptal").setEmoji(buttonEmoji("remove")).setStyle(ButtonStyle.Secondary)
         )
       ]
     });

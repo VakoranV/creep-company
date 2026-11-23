@@ -1,0 +1,122 @@
+{
+  "creep_verified": {
+    "id": "1574490108990590976",
+    "name": "creep_verified",
+    "animated": true,
+    "source": "application"
+  },
+  "creep_ok": {
+    "id": "1574490112228851722",
+    "name": "creep_ok",
+    "animated": true,
+    "source": "application"
+  },
+  "creep_loading": {
+    "id": "1574490115374325760",
+    "name": "creep_loading",
+    "animated": true,
+    "source": "application"
+  },
+  "creep_ticket": {
+    "id": "1574490118507597966",
+    "name": "creep_ticket",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_rank": {
+    "id": "1574490121871564921",
+    "name": "creep_rank",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_shield": {
+    "id": "1574490125105107065",
+    "name": "creep_shield",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_badge": {
+    "id": "1574490128594772101",
+    "name": "creep_badge",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_info": {
+    "id": "1574490131958734991",
+    "name": "creep_info",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_claim": {
+    "id": "1574490134844407881",
+    "name": "creep_claim",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_lock": {
+    "id": "1574490138619416616",
+    "name": "creep_lock",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_add": {
+    "id": "1574490145497939968",
+    "name": "creep_add",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_remove": {
+    "id": "1574490148522037261",
+    "name": "creep_remove",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_log": {
+    "id": "1574490154872344647",
+    "name": "creep_log",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_star": {
+    "id": "1574490157866815621",
+    "name": "creep_star",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_error": {
+    "id": "1574490160999964784",
+    "name": "creep_error",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_warn": {
+    "id": "1574490164611391609",
+    "name": "creep_warn",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_camera": {
+    "id": "1574490167652384809",
+    "name": "creep_camera",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_screen": {
+    "id": "1574490170705842196",
+    "name": "creep_screen",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_voice": {
+    "id": "1574490173410910292",
+    "name": "creep_voice",
+    "animated": false,
+    "source": "application"
+  },
+  "creep_trash": {
+    "id": "1574490177202815058",
+    "name": "creep_trash",
+    "animated": false,
+    "source": "application"
+  }
+}

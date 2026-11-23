@@ -3,6 +3,7 @@ const config = require("../config");
 const { db, scheduleSave } = require("../db");
 const { panelEmbed } = require("../utils/embeds");
 const { text, sep, withBanner, withThumb, bannerFiles, ContainerBuilder } = require("../utils/panels");
+const { buttonEmoji } = require("../utils/emoji");
 const { adminLog, botLog, shape } = require("../utils/logger");
 
 const BOOK_EMOJI = "📖";
@@ -85,7 +86,7 @@ function acceptButtonRow() {
     new ButtonBuilder()
       .setCustomId("tournament:accept")
       .setLabel("Kabul ediyorum")
-      .setEmoji("✅")
+      .setEmoji(buttonEmoji("success"))
       .setStyle(ButtonStyle.Success)
   );
 }

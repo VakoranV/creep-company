@@ -22,6 +22,7 @@ const { handleTournamentReaction, handleTournamentButton } = require("./systems/
 const { commandData, handleCommand } = require("./commands");
 const { handleFontButton } = require("./systems/fonts");
 const { systemLog, voiceLog, adminLog, shape } = require("./utils/logger");
+const { emojiText } = require("./utils/emoji");
 
 const client = new Client({
   allowedMentions: { parse: ["users"], repliedUser: false },
@@ -203,7 +204,7 @@ client.on("interactionCreate", async (interaction) => {
     console.error("[interaction] error:", detail);
     await systemLog(client, "Komut hatasi", (interaction.commandName || interaction.customId || "") + " · " + err.message).catch(() => null);
     if (interaction && interaction.isRepliable && interaction.isRepliable()) {
-      const payload = shape({ content: "İşlem tamamlanamadı. Tekrar dene.", ephemeral: true });
+      const payload = shape({ content: `${emojiText("error")} İşlem tamamlanamadı. Tekrar dene.`, ephemeral: true });
       if (interaction.deferred || interaction.replied) {
         await interaction.followUp(payload).catch(() => null);
       } else {

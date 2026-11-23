@@ -333,10 +333,6 @@ const commandData = [
   return c.toJSON();
 });
 
-function helpEmbed() {
-  return helpPanelPayload(true);
-}
-
 async function handleCommand(interaction) {
   const name = interaction.commandName;
   if (name === "fontsifirla" || name === "fontgerial") return handleFontCommand(interaction);
@@ -344,7 +340,7 @@ async function handleCommand(interaction) {
   if (wait) return deny(interaction, `${wait} sn bekle.`);
 
   if (name === "yardim" || name === "help") {
-    return interaction.reply(helpEmbed());
+    return interaction.reply(helpPanelPayload(true, interaction.guild));
   }
 
   if (name === "seviye") {

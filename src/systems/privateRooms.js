@@ -8,7 +8,8 @@ const {
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
 const { panelEmbed, success, danger } = require("../utils/embeds");
-const { buildPanel } = require("../utils/panels");
+const { buildPanel, guildIcon } = require("../utils/panels");
+const { buttonEmoji, emojiText } = require("../utils/emoji");
 const { voiceLog, shape } = require("../utils/logger");
 const { canUseBot } = require("../utils/permissions");
 const { cooldown } = require("../utils/safety");
@@ -29,8 +30,8 @@ async function ensureCat(guild) {
 function roomRows() {
   return [
     new ActionRowBuilder().addComponents(
-      new ButtonBuilder().setCustomId("room:create").setLabel("Oda oluştur").setEmoji("🔊").setStyle(ButtonStyle.Primary),
-      new ButtonBuilder().setCustomId("room:delete").setLabel("Odamı sil").setEmoji("🗑️").setStyle(ButtonStyle.Danger)
+      new ButtonBuilder().setCustomId("room:create").setLabel("Oda oluştur").setEmoji(buttonEmoji("voice")).setStyle(ButtonStyle.Primary),
+      new ButtonBuilder().setCustomId("room:delete").setLabel("Odamı sil").setEmoji(buttonEmoji("trash")).setStyle(ButtonStyle.Danger)
     )
   ];
 }
@@ -38,11 +39,18 @@ function roomRows() {
 async function sendPrivateRoomPanel(channel) {
   return channel.send(
     buildPanel({
+      kicker: channel.guild?.name || "CREEP E-SPOR",
       title: "Özel oda",
+      icon: guildIcon(channel.guild),
       sections: [
-        "🔊 **Oda oluştur** — Sana ait ses kanalı. Görmeyen giremez.",
-        "🗑️ **Odamı sil** — Kanalı kapatır.",
-        "Davet: `/oda-ekle`. Kişi başı bir oda."
+        {
+          title: "Ses",
+          body: [
+            `${emojiText("voice")} **Oda oluştur** — Sana ait kanal. Görmeyen giremez.`,
+            `${emojiText("trash")} **Odamı sil** — Kanalı kapatır.`,
+            "Davet: `/oda-ekle`. Kişi başı bir oda."
+          ].join("\n")
+        }
       ],
       footer: "Creep E-Spor",
       banner: "welcome",
