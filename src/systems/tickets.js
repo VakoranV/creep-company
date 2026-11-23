@@ -164,6 +164,38 @@ function nextNumber() {
   return String(db.ticketCounter).padStart(4, "0");
 }
 
+function mentionIds(...ids) {
+  const seen = new Set();
+  const out = [];
+  for (const id of ids) {
+    if (!id) continue;
+    const value = String(id);
+    if (seen.has(value)) continue;
+    seen.add(value);
+    out.push(value);
+  }
+  return out;
+}
+
+function archiveTicket(ticket, reason, closerId) {
+  ticket.closed = true;
+  ticket.closedAt = Date.now();
+  ticket.closedBy = closerId || null;
+  ticket.closeReason = reason;
+  if (!db.ticketArchive || typeof db.ticketArchive !== "object") db.ticketArchive = {};
+  db.ticketArchive[ticket.channelId] = { ...ticket };
+  delete db.tickets[ticket.channelId];
+  scheduleSave();
+}
+
+async function findTicketChannel(guild, ticket) {
+  if (!ticket?.channelId || !guild?.channels) return null;
+  const cached = guild.channels.cache?.get?.(ticket.channelId) || null;
+  if (cached) return cached;
+  if (typeof guild.channels.fetch !== "function") return null;
+  return guild.channels.fetch(ticket.channelId).catch(() => null);
+}
+
 function normalizeTicket(ticket) {
   if (!ticket || typeof ticket !== "object") return ticket;
   if (!ticket.checks) ticket.checks = { camera: false, screen: false, rank: false };
@@ -350,12 +382,12 @@ function ticketPayload(ticket, channel) {
   container.addTextDisplayComponents(text("-# Creep E-Spor"));
   for (const row of ticketRows(ticket)) container.addActionRowComponents(row);
 
-  const users = [ticket.ownerId, ticket.claimedBy, ticket.targetId].filter(Boolean);
+  const users = mentionIds(ticket.ownerId, ticket.claimedBy, ticket.targetId);
   return {
     components: [container],
     files: bannerFiles("ticket", { mark: !icon }),
     flags: MessageFlags.IsComponentsV2,
-    allowedMentions: { users, roles: [config.roles.staff] }
+    allowedMentions: { parse: [], users, roles: mentionIds(config.roles.staff) }
   };
 }
 
@@ -477,10 +509,22 @@ async function createTicket(interaction, typeOrOpts) {
   const type = opts.type || "support";
   const open = findOpen(interaction.user.id);
   if (open) {
-    return respond(interaction, {
-      embeds: [panelEmbed({ title: "Açık talebin var", description: `${emojiText("warn")} <#${open.channelId}>`, color: config.brand.warn })],
-      ephemeral: true
-    });
+    const existing = await findTicketChannel(interaction.guild, open);
+    if (!existing) {
+      archiveTicket(open, "Kanal bulunamadı", interaction.client.user?.id);
+    } else {
+      if (!open.panelMessageId) {
+        const repaired = await existing.send(ticketPayload(open, existing)).catch(() => null);
+        if (repaired) {
+          open.panelMessageId = repaired.id;
+          scheduleSave();
+        }
+      }
+      return respond(interaction, {
+        embeds: [panelEmbed({ title: "Açık talebin var", description: `${emojiText("warn")} <#${open.channelId}>`, color: config.brand.warn })],
+        ephemeral: true
+      });
+    }
   }
   const wait = cooldown(`ticket:${interaction.user.id}`, 15000);
   if (wait) return note(interaction, `${emojiText("warn")} ${wait} sn bekle.`);
@@ -561,7 +605,15 @@ async function createTicket(interaction, typeOrOpts) {
   db.tickets[channel.id] = ticket;
   scheduleSave();
 
-  const message = await channel.send(ticketPayload(ticket, channel));
+  let message;
+  try {
+    message = await channel.send(ticketPayload(ticket, channel));
+  } catch (err) {
+    delete db.tickets[channel.id];
+    scheduleSave();
+    await channel.delete("Talep iletisi yazılamadı").catch(() => null);
+    throw err;
+  }
   ticket.panelMessageId = message.id;
   scheduleSave();
 

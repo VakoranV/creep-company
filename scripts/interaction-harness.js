@@ -159,7 +159,14 @@ async function main() {
     name: "CREEP",
     iconURL: () => null,
     memberCount: 10,
-    channels: { cache: { size: 3, find: () => ({ id: "cat", type: 4, name: "CREEP Tickets" }) } },
+    channels: {
+      cache: {
+        size: 3,
+        find: () => ({ id: "cat", type: 4, name: "CREEP Tickets" }),
+        get: () => null
+      },
+      fetch: async () => null
+    },
     roles: guild.roles,
     members: { cache: new Map(), fetch: async () => null, search: async () => new Map() }
   };
@@ -243,7 +250,74 @@ async function main() {
     if (calls[0] !== "deferReply") throw new Error(calls.join(","));
     const blob = JSON.stringify(sent.at(-1), (key, value) => (value && value.toJSON ? value.toJSON() : value));
     if (!blob.includes("Bir şikayet metni var.")) throw new Error("karşılama yok");
+    const mentions = sent.at(-1).allowedMentions;
+    if (!Array.isArray(mentions.users) || mentions.users.length !== 1) throw new Error("mention " + JSON.stringify(mentions));
+    if (mentions.parse?.includes("users")) throw new Error("parse users");
     return "boş üye seçimi kabul, talep açıldı";
+  });
+
+  await run("Üye kendini seçer", async () => {
+    const self = "555555555555555555";
+    const member = { id: self, user: baseUser(self) };
+    openGuild.members.cache.set(self, member);
+    openGuild.members.fetch = async (id) => (id === self ? member : null);
+    const fields = new Map([
+      ["target", { type: 5, customId: "target" }],
+      ["body", { type: 4, customId: "body", value: "Kendim için yardım istiyorum." }]
+    ]);
+    const { interaction, calls } = mock("ticket:modal:destek", {
+      kind: "modal",
+      guild: openGuild,
+      user: baseUser(self),
+      fields: {
+        fields,
+        getTextInputValue: (id) => fields.get(id).value,
+        getSelectedUsers: () => ({ first: () => baseUser(self) })
+      }
+    });
+    await tickets.handleTicketInteraction(interaction);
+    if (calls.includes("editReply") === false && calls[0] !== "deferReply") throw new Error(calls.join(","));
+    const payload = sent.at(-1);
+    const users = payload.allowedMentions.users;
+    if (users.length !== 1 || users[0] !== self) throw new Error("yinelenen mention " + users.join(","));
+    if (!payload.allowedMentions.parse || payload.allowedMentions.parse.length !== 0) throw new Error("parse");
+    const blob = JSON.stringify(payload, (key, value) => (value && value.toJSON ? value.toJSON() : value));
+    if (!blob.includes("Kendim için yardım istiyorum.")) throw new Error("karşılama yok");
+    if (!db.tickets["channel-1"]?.panelMessageId) throw new Error("panel kaydı yok");
+    openGuild.members.fetch = async () => null;
+    return "aynı üye tek kez etiketlenir";
+  });
+
+  await run("Silinmiş açık talep", async () => {
+    const userId = "666666666666666666";
+    db.tickets["gone-1"] = {
+      channelId: "gone-1",
+      ownerId: userId,
+      type: "support",
+      number: "0002",
+      closed: false,
+      createdAt: Date.now(),
+      answers: [],
+      checks: { camera: false, screen: false, rank: false }
+    };
+    const fields = new Map([
+      ["body", { type: 4, customId: "body", value: "Yeni bir talep." }]
+    ]);
+    const { interaction } = mock("ticket:modal:destek", {
+      kind: "modal",
+      guild: openGuild,
+      user: baseUser(userId),
+      fields: {
+        fields,
+        getTextInputValue: (id) => fields.get(id).value,
+        getSelectedUsers: () => null
+      }
+    });
+    await tickets.handleTicketInteraction(interaction);
+    if (db.tickets["gone-1"]) throw new Error("eski kayıt duruyor");
+    if (!db.ticketArchive["gone-1"]?.closed) throw new Error("arşiv yok");
+    if (db.tickets["channel-1"]?.ownerId !== userId) throw new Error("yeni talep yok");
+    return "kanal yoksa arşivlenir, yeni talep açılır";
   });
 
   await run("Onaylı form gönder", async () => {
