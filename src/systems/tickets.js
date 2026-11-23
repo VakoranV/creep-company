@@ -934,6 +934,7 @@ async function routeTicket(interaction) {
 
 module.exports = {
   sendTicketPanel,
+  ticketPanelPayload,
   handleTicketInteraction,
   addUserToTicket,
   createTicket,

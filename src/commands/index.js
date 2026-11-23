@@ -333,6 +333,10 @@ const commandData = [
   return c.toJSON();
 });
 
+function helpEmbed(guild) {
+  return helpPanelPayload(true, guild);
+}
+
 async function handleCommand(interaction) {
   const name = interaction.commandName;
   if (name === "fontsifirla" || name === "fontgerial") return handleFontCommand(interaction);
