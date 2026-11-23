@@ -3,7 +3,8 @@ const {
   PermissionFlagsBits,
   ActionRowBuilder,
   ButtonBuilder,
-  ButtonStyle
+  ButtonStyle,
+  MessageFlags
 } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
@@ -80,6 +81,7 @@ async function createPrivateRoom(interaction) {
   const wait = cooldown(`room:${interaction.user.id}`, 10000);
   if (wait) return interaction.reply(shape({ content: `${wait} sn bekle.`, ephemeral: true }));
 
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const cat = await ensureCat(interaction.guild);
   const name = `ozel-${interaction.user.username}`.toLowerCase().replace(/[^a-z0-9-]/g, "-").slice(0, 90);
 
@@ -124,12 +126,9 @@ async function createPrivateRoom(interaction) {
 
   await voiceLog(interaction.client, "Özel oda açıldı", `${interaction.user} → <#${channel.id}>`);
 
-  return interaction.reply(
-    shape({
-      embeds: [success("Oda açıldı", `Kanal: <#${channel.id}>\nDavet: \`/oda-ekle\``)],
-      ephemeral: true
-    })
-  );
+  return interaction.editReply({
+    embeds: [success("Oda açıldı", `Kanal: <#${channel.id}>\nDavet: \`/oda-ekle\``)]
+  });
 }
 
 async function deleteOwnRoom(interaction) {
@@ -142,6 +141,7 @@ async function deleteOwnRoom(interaction) {
     );
   }
 
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const ch = await interaction.guild.channels.fetch(room.channelId).catch(() => null);
   if (ch) await ch.delete("Özel oda silindi").catch(() => null);
   room.active = false;
@@ -149,7 +149,7 @@ async function deleteOwnRoom(interaction) {
 
   await voiceLog(interaction.client, "Özel oda silindi", `${interaction.user} odasını kapattı.`);
 
-  return interaction.reply(shape({ embeds: [danger("Oda kapandı", "Ses kanalın silindi.")], ephemeral: true }));
+  return interaction.editReply({ embeds: [danger("Oda kapandı", "Ses kanalın silindi.")] });
 }
 
 async function addToRoom(interaction, user) {

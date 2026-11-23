@@ -147,7 +147,11 @@ async function handleHelpInteraction(interaction) {
 
   if (interaction.isButton() && interaction.customId === "help:refresh") {
     const ephemeral = Boolean(interaction.message?.flags?.has?.(MessageFlags.Ephemeral));
-    await interaction.update(helpPanelPayload(ephemeral, interaction.guild));
+    const payload = helpPanelPayload(ephemeral, interaction.guild);
+    payload.flags = MessageFlags.IsComponentsV2;
+    delete payload.content;
+    delete payload.embeds;
+    await interaction.update(payload);
     return true;
   }
 

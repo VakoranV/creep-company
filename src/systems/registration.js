@@ -2,7 +2,8 @@ const {
   ActionRowBuilder,
   StringSelectMenuBuilder,
   ButtonBuilder,
-  ButtonStyle
+  ButtonStyle,
+  MessageFlags
 } = require("discord.js");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
@@ -118,17 +119,17 @@ async function setRegistrationRoles(interaction, roleEntries) {
 
 async function handleRegistrationSelect(interaction) {
   if (!interaction.customId.startsWith("reg:pick:")) return false;
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
   const roleId = interaction.values[0];
   const entry = (db.registration.roles || []).find((r) => r.roleId === roleId);
   if (!entry) {
-    await interaction.reply(shape({ content: "Rol bulunamadı.", ephemeral: true }));
+    await interaction.editReply({ content: "Rol bulunamadı." });
     return true;
   }
-  await interaction.guild.channels.fetch().catch(() => null);
   const role = interaction.guild.roles.cache.get(roleId);
   if (!role || roleIsDangerous(role)) {
-    await interaction.reply(shape({ content: "Bu rol verilemez.", ephemeral: true }));
+    await interaction.editReply({ content: "Bu rol verilemez." });
     return true;
   }
 
@@ -148,12 +149,9 @@ async function handleRegistrationSelect(interaction) {
 
   await botLog(interaction.client, "Kayıt tamamlandı", `${member} → <@&${roleId}>`);
 
-  await interaction.reply(
-    shape({
-      embeds: [success("Kayıt tamam", `Rol: <@&${roleId}>`)],
-      ephemeral: true
-    })
-  );
+  await interaction.editReply({
+    embeds: [success("Kayıt tamam", `Rol: <@&${roleId}>`)]
+  });
   return true;
 }
 

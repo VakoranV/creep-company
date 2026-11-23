@@ -11,6 +11,7 @@ const {
   TextInputBuilder,
   TextInputStyle,
   TextDisplayBuilder,
+  StringSelectMenuBuilder,
   AttachmentBuilder,
   MessageFlags
 } = require("discord.js");
@@ -18,7 +19,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const config = require("../config");
 const { db, scheduleSave } = require("../db");
-const { panelEmbed, success, danger } = require("../utils/embeds");
+const { panelEmbed, success, danger, asset } = require("../utils/embeds");
 const { buildPanel, text, sep, withBanner, withThumb, bannerFiles, guildIcon, ContainerBuilder } = require("../utils/panels");
 const { buttonEmoji, emojiText } = require("../utils/emoji");
 const { adminLog, shape } = require("../utils/logger");
@@ -34,6 +35,79 @@ const TYPE_LABELS = {
   rank: "Rank doğrulama"
 };
 
+const RANK_TIERS = [
+  ["demir", "iron"],
+  ["bronz", "bronze"],
+  ["gumus", "silver"],
+  ["altin", "gold"],
+  ["platin", "platinum"],
+  ["elmas", "diamond"],
+  ["yucelik", "ascendant"],
+  ["immortal", "olumsuz"],
+  ["radiant", "radyant"]
+];
+
+function fold(value) {
+  return String(value || "")
+    .toLocaleLowerCase("tr")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ı/g, "i");
+}
+
+function tierIndex(name) {
+  const folded = fold(name);
+  return RANK_TIERS.findIndex((names) =>
+    names.some((part) => folded === part || folded.startsWith(`${part} `) || folded.startsWith(`${part}-`))
+  );
+}
+
+function rankRoles(guild) {
+  const cache = guild?.roles?.cache;
+  if (!cache) return [];
+  const configured = (config.tickets.rankRoleIds || []).map((id) => cache.get(id)).filter(Boolean);
+  const source = configured.length ? configured : [...cache.values()];
+  return source
+    .map((role) => ({ role, tier: tierIndex(role.name) }))
+    .filter((row) => row.tier >= 0 && !row.role.managed && row.role.id !== guild.id)
+    .sort((a, b) => a.tier - b.tier || fold(a.role.name).localeCompare(fold(b.role.name), "tr"))
+    .map((row) => row.role)
+    .slice(0, 25);
+}
+
+function matchRankRole(guild, raw) {
+  const folded = fold(raw);
+  if (!folded) return null;
+  const roles = rankRoles(guild);
+  return (
+    roles.find((role) => fold(role.name) === folded) ||
+    roles.find((role) => fold(role.name).startsWith(folded)) ||
+    null
+  );
+}
+
+async function findMember(guild, raw) {
+  const text = String(raw || "").trim();
+  if (!text || !guild) return null;
+  const snowflake = text.match(/\d{17,20}/);
+  if (snowflake) {
+    const member = guild.members.cache.get(snowflake[0]) || (await guild.members.fetch(snowflake[0]).catch(() => null));
+    return member && !member.user?.bot ? member : null;
+  }
+  const query = text.replace(/^@/, "").slice(0, 32);
+  if (query.length < 2 || typeof guild.members.search !== "function") return null;
+  const found = await guild.members.search({ query, limit: 5 }).catch(() => null);
+  if (!found?.size) return null;
+  const wanted = fold(query);
+  return (
+    found.find((member) =>
+      [member.user?.username, member.user?.globalName, member.displayName, member.nickname].some(
+        (name) => name && fold(name) === wanted
+      )
+    ) || null
+  );
+}
+
 function ephemeral(payload) {
   return { ...payload, flags: MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral };
 }
@@ -42,9 +116,20 @@ function note(interaction, content) {
   return respond(interaction, { content, ephemeral: true });
 }
 
+function v2Edit(payload) {
+  const edit = { ...payload };
+  delete edit.ephemeral;
+  delete edit.content;
+  delete edit.embeds;
+  edit.flags = MessageFlags.IsComponentsV2;
+  return edit;
+}
+
 async function respond(interaction, payload) {
   const opts = payload.ephemeral ? shape(payload) : payload;
   if (interaction.deferred && !interaction.replied) {
+    const v2 = Boolean(opts.flags & MessageFlags.IsComponentsV2) || opts.components?.some?.((row) => row?.type === 17);
+    if (v2) return interaction.editReply(v2Edit(opts));
     const edit = { ...opts };
     delete edit.flags;
     delete edit.ephemeral;
@@ -181,7 +266,7 @@ function ticketPanelPayload(guild) {
         body: [
           `${emojiText("ticket")} **Destek Talebi** — Şikayet ya da yardım. Üye seçmek zorunlu değil.`,
           `${emojiText("rank")} **Rank Doğrula** — Ekran paylaşımı ile rank kontrolü.`,
-          `${emojiText("verified")} **Onaylı Rol** — Kamera, ekran ve rank doğrulaması şart.`,
+          `${emojiText("verified")} **Onaylı Rol** — Ad soyad ve rank rolü. Kontrol talep kanalında yapılır.`,
           `${emojiText("badge")} **Mod Başvuru** — Yetkili başvurusu. Kanalı yalnız yetkililer görür.`,
           `${emojiText("info")} **Sunucu Bilgisi** — Kısa özet. Talep açmaz.`
         ].join("\n")
@@ -247,7 +332,7 @@ function ticketPayload(ticket, channel) {
   const checks = checkLines(ticket);
   if (checks) groups.push({ title: "Kontrol", body: checks });
   const answers = answerLines(ticket);
-  if (answers) groups.push({ title: "Yanıtlar", body: answers });
+  if (answers) groups.unshift({ title: "Yanıtlar", body: answers });
   groups.push({
     title: "Üyeler",
     body: `${emojiText("add")} Eklemek için alttaki menüyü kullan.\n${emojiText("remove")} Çıkarmak için ikinci menüyü kullan.`
@@ -289,48 +374,58 @@ function inputLabel(customId, label, style, max, min = 1) {
   );
 }
 
-function destekPrompt() {
-  return {
-    flags: MessageFlags.Ephemeral,
-    content: `${emojiText("ticket")} Şikayet ettiğin üyeyi seçebilirsin. Zorunlu değil. Sonra Devam.`,
-    components: [
-      new ActionRowBuilder().addComponents(
-        new UserSelectMenuBuilder()
-          .setCustomId("ticket:destek-user")
-          .setPlaceholder("Üye seç (isteğe bağlı)")
+function optionalUserLabel() {
+  return new LabelBuilder().setLabel("Kimi şikayet ediyorsun?").setDescription("Boş bırakılabilir").setUserSelectMenuComponent(
+    new UserSelectMenuBuilder()
+      .setCustomId("target")
+      .setPlaceholder("Üye seç (isteğe bağlı)")
+      .setMinValues(0)
+      .setMaxValues(1)
+      .setRequired(false)
+  );
+}
+
+function destekModal() {
+  return new ModalBuilder()
+    .setCustomId("ticket:modal:destek")
+    .setTitle("Destek Talebi")
+    .addLabelComponents(
+      optionalUserLabel(),
+      inputLabel("body", "Şikayetinizi yazın", TextInputStyle.Paragraph, 1000, 5)
+    );
+}
+
+function destekModalText() {
+  return new ModalBuilder()
+    .setCustomId("ticket:modal:destek")
+    .setTitle("Destek Talebi")
+    .addLabelComponents(
+      new LabelBuilder().setLabel("Kimi şikayet ediyorsun?").setDescription("Kullanıcı adı veya ID, boş bırakılabilir").setTextInputComponent(
+        new TextInputBuilder().setCustomId("who").setStyle(TextInputStyle.Short).setRequired(false).setMaxLength(64)
+      ),
+      inputLabel("body", "Şikayetinizi yazın", TextInputStyle.Paragraph, 1000, 5)
+    );
+}
+
+function onayliModal(roles) {
+  const modal = new ModalBuilder().setCustomId("ticket:modal:onayli").setTitle("Onaylı Rol");
+  const labels = [inputLabel("name", "Ad Soyad", TextInputStyle.Short, 60, 3)];
+  if (roles?.length) {
+    labels.push(
+      new LabelBuilder().setLabel("Rank").setStringSelectMenuComponent(
+        new StringSelectMenuBuilder()
+          .setCustomId("rank")
+          .setPlaceholder("Rank rolü")
           .setMinValues(1)
           .setMaxValues(1)
-      ),
-      new ActionRowBuilder().addComponents(
-        btn("ticket:destek-devam", "Devam", "ticket", ButtonStyle.Primary)
+          .setRequired(true)
+          .addOptions(roles.slice(0, 25).map((role) => ({ label: role.name.slice(0, 100), value: role.id })))
       )
-    ]
-  };
-}
-
-function destekModal(targetId) {
-  const id = targetId ? `ticket:modal:destek:${targetId}` : "ticket:modal:destek";
-  return new ModalBuilder()
-    .setCustomId(id)
-    .setTitle("Destek Talebi")
-    .addLabelComponents(inputLabel("body", "Şikayetinizi yazın", TextInputStyle.Paragraph, 1000, 5));
-}
-
-function onayliModal() {
-  return new ModalBuilder()
-    .setCustomId("ticket:modal:onayli")
-    .setTitle("Onaylı Rol")
-    .addTextDisplayComponents(
-      new TextDisplayBuilder().setContent(
-        "Kamera açma, ekran paylaşımı ve rank doğrulama şarttır. Devam edersen bu şartları kabul etmiş olursun."
-      )
-    )
-    .addLabelComponents(
-      inputLabel("riot", "Riot ID", TextInputStyle.Short, 40, 3),
-      inputLabel("rank", "Mevcut rank", TextInputStyle.Short, 30, 1),
-      inputLabel("hours", "Uygun saat", TextInputStyle.Short, 40, 2),
-      inputLabel("accept", "Onay", TextInputStyle.Short, 20, 5)
     );
+  } else {
+    labels.push(inputLabel("rankText", "Rank", TextInputStyle.Short, 40, 2));
+  }
+  return modal.addLabelComponents(...labels);
 }
 
 function rankModal() {
@@ -458,6 +553,7 @@ async function createTicket(interaction, typeOrOpts) {
     subject: clip(opts.subject || "", 120),
     targetId: opts.targetId || null,
     answers: opts.answers || [],
+    rankRoleId: opts.rankRoleId || null,
     checks: { camera: false, screen: false, rank: false },
     decision: null,
     assignedRoleId: null
@@ -642,30 +738,95 @@ async function refreshPanel(channel, ticket) {
   await message.edit(ticketPayload(ticket, channel)).catch(() => null);
 }
 
+function serverInfoPayload(guild) {
+  let icon = null;
+  try {
+    icon = guild?.iconURL?.({ extension: "png", size: 128 }) || null;
+  } catch {
+    icon = null;
+  }
+  const members = guild?.memberCount || guild?.approximateMemberCount || "—";
+  const channels = guild?.channels?.cache?.size ?? "—";
+  const created = guild?.createdTimestamp ? `<t:${Math.floor(guild.createdTimestamp / 1000)}:D>` : "—";
+  const body = [
+    `**${guild?.name || "Sunucu"}**`,
+    `Üye: ${members}`,
+    `Kanal: ${channels}`,
+    `Takviye: ${guild?.premiumSubscriptionCount || 0}`,
+    `Kuruluş: ${created}`,
+    `${emojiText("ticket")} Ayrıntı için Destek Talebi aç.`
+  ].join("\n");
+  const banner = fs.existsSync(asset("help")) ? "help" : null;
+  if (!icon && !fs.existsSync(asset("mark"))) icon = null;
+  const payload = buildPanel({
+    kicker: guild?.name || "CREEP E-SPOR",
+    title: "Sunucu",
+    icon,
+    sections: [{ title: `${emojiText("info")} Özet`, body }],
+    footer: "Creep E-Spor",
+    banner
+  });
+  return v2Edit(payload);
+}
+
 async function serverInfo(interaction) {
+  if (!interaction.deferred && !interaction.replied) {
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2 });
+  }
+  return interaction.editReply(serverInfoPayload(interaction.guild));
+}
+
+async function approveVerified(interaction, ticket) {
   if (!interaction.deferred && !interaction.replied) {
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   }
-  const guild = interaction.guild;
-  const body = [
-    `**${guild.name}**`,
-    `Üye: ${guild.memberCount}`,
-    `Kanal: ${guild.channels.cache.size}`,
-    `Takviye: ${guild.premiumSubscriptionCount || 0}`,
-    `Kuruluş: <t:${Math.floor(guild.createdTimestamp / 1000)}:D>`,
-    `${emojiText("ticket")} Ayrıntı için Destek Talebi aç.`
-  ].join("\n");
-  const payload = buildPanel({
-    kicker: guild.name,
-    title: "Sunucu",
-    icon: guildIcon(guild),
-    sections: [{ title: `${emojiText("info")} Özet`, body }],
-    footer: "Creep E-Spor",
-    banner: "help",
-    ephemeral: true
-  });
-  delete payload.flags;
-  return interaction.editReply(payload);
+  const member = await interaction.guild.members.fetch(ticket.ownerId).catch(() => null);
+  if (!member) return note(interaction, "Üye sunucuda yok.");
+
+  const add = [];
+  const skipped = [];
+  const consider = (role) => {
+    if (!role || add.some((row) => row.id === role.id)) return;
+    if (!role.managed && canAssignRole(interaction.member, role)) add.push(role);
+    else skipped.push(`<@&${role.id}>`);
+  };
+  consider(ticket.rankRoleId ? interaction.guild.roles.cache.get(ticket.rankRoleId) : null);
+  let verified = null;
+  if (config.tickets.verifiedRoleId) {
+    verified =
+      interaction.guild.roles.cache.get(config.tickets.verifiedRoleId) ||
+      (await interaction.guild.roles.fetch(config.tickets.verifiedRoleId).catch(() => null));
+    consider(verified);
+  }
+  if (add.length) await member.roles.add(add.map((role) => role.id), "Talep onayi");
+
+  const verifiedGiven = Boolean(verified && add.some((role) => role.id === verified.id));
+  const given = add.map((role) => `<@&${role.id}>`).join(", ");
+  const skipText = skipped.length ? ` Verilemedi: ${skipped.join(", ")}.` : "";
+  if (!verifiedGiven) {
+    const lead = given ? `Verilen: ${given}.${skipText}` : `Onaylı rol henüz verilmedi.${skipText}`;
+    return interaction.editReply({
+      content: `${lead} Onaylı rolü menüden seç.`.replace(/\s+/g, " ").trim().slice(0, 1800),
+      components: [
+        new ActionRowBuilder().addComponents(
+          new RoleSelectMenuBuilder()
+            .setCustomId("ticket:approve-role")
+            .setPlaceholder("Onaylı rol")
+            .setMinValues(1)
+            .setMaxValues(1)
+        )
+      ]
+    });
+  }
+
+  ticket.decision = "approved";
+  ticket.assignedRoleId = verified.id;
+  ticket.handledBy = interaction.user.id;
+  if (!ticket.claimedBy) ticket.claimedBy = interaction.user.id;
+  scheduleSave();
+  await refreshPanel(interaction.channel, ticket);
+  await adminLog(interaction.client, "Talep onaylandı", `<#${interaction.channelId}> · ${given}`);
+  return interaction.editReply({ content: `Rol verildi: ${given}` });
 }
 
 async function assignRole(interaction, role) {
@@ -691,15 +852,8 @@ async function assignRole(interaction, role) {
   return note(interaction, `Rol verildi: <@&${role.id}>`);
 }
 
-const destekDraft = new Map();
-
 async function handleTicketInteraction(interaction) {
-  try {
-    return await routeTicket(interaction);
-  } catch (err) {
-    await fail(interaction, err, interaction.customId || "ticket");
-    return true;
-  }
+  return routeTicket(interaction);
 }
 
 async function routeTicket(interaction) {
@@ -721,24 +875,11 @@ async function routeTicket(interaction) {
   }
 
   if (id === "ticket:open:bilgi") return serverInfo(interaction);
-  if (id === "ticket:open:destek" || (interaction.isStringSelectMenu() && id === "ticket:open")) {
-    return interaction.reply(destekPrompt());
+  if (id === "ticket:open:destek" || id === "ticket:destek-devam" || (interaction.isStringSelectMenu() && id === "ticket:open")) {
+    return interaction.showModal(destekModal());
   }
-  if (id === "ticket:destek-user") {
-    await interaction.deferUpdate();
-    const picked = interaction.users?.first();
-    if (!picked || picked.bot) return interaction.followUp(shape({ content: "Bu üye seçilemez.", ephemeral: true }));
-    destekDraft.set(interaction.user.id, picked.id);
-    return interaction.editReply({
-      content: `Seçilen üye: <@${picked.id}>\nMetin için Devam.`,
-      components: destekPrompt().components
-    });
-  }
-  if (id === "ticket:destek-devam") {
-    const targetId = destekDraft.get(interaction.user.id) || "";
-    return interaction.showModal(destekModal(targetId));
-  }
-  if (id === "ticket:open:onayli") return interaction.showModal(onayliModal());
+  if (id === "ticket:destek-user") return interaction.showModal(destekModal());
+  if (id === "ticket:open:onayli") return interaction.showModal(onayliModal(rankRoles(interaction.guild)));
   if (id === "ticket:open:rank") return interaction.showModal(rankModal());
   if (id === "ticket:open:mod" || id === "ticket:open:staff") return interaction.showModal(modModal());
 
@@ -747,34 +888,59 @@ async function routeTicket(interaction) {
       await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     }
     if (id === "ticket:modal:destek" || id.startsWith("ticket:modal:destek:")) {
-      const targetId = id.split(":")[3] || null;
+      let targetId = id.split(":")[3] || null;
+      let typedTarget = "";
+      if (!targetId && interaction.fields.fields.has("target")) {
+        const users = interaction.fields.getSelectedUsers("target", false);
+        const user = users?.first?.() || null;
+        if (user?.bot) return note(interaction, "Bu üye seçilemez.");
+        if (user) targetId = user.id;
+      }
+      if (!targetId && interaction.fields.fields.has("who")) {
+        typedTarget = String(interaction.fields.getTextInputValue("who") || "").trim();
+        if (typedTarget) {
+          const member = await findMember(interaction.guild, typedTarget);
+          if (member) targetId = member.id;
+        }
+      }
       if (targetId) {
-        const member = await interaction.guild.members.fetch(targetId).catch(() => null);
+        const member =
+          interaction.guild.members.cache.get(targetId) ||
+          (await interaction.guild.members.fetch(targetId).catch(() => null));
         if (!member || member.user?.bot) return note(interaction, "Bu üye sunucuda yok.");
       }
       const body = field(interaction, "body");
       if (!body) return note(interaction, "Metin boş olamaz.");
-      destekDraft.delete(interaction.user.id);
+      const answers = [{ name: "Şikayet", value: body }];
+      if (!targetId && typedTarget) answers.unshift({ name: "İlgili üye", value: typedTarget });
       return createTicket(interaction, {
         type: "support",
         subject: body.slice(0, 80),
         targetId,
-        answers: [{ name: "Şikayet", value: body }]
+        answers
       });
     }
     if (id === "ticket:modal:onayli") {
-      const accept = field(interaction, "accept").toLocaleLowerCase("tr");
-      if (accept !== "kabul" && accept !== "kabul ediyorum") {
-        return note(interaction, "Onay için kabul yaz.");
+      const name = field(interaction, "name");
+      if (!name) return note(interaction, "Ad soyad boş olamaz.");
+      let rankRole = null;
+      let rankLabel = "";
+      if (interaction.fields.fields.has("rank")) {
+        const roleId = interaction.fields.getStringSelectValues("rank")?.[0];
+        rankRole = interaction.guild.roles.cache.get(roleId) || null;
+        rankLabel = rankRole ? `<@&${rankRole.id}>` : "—";
+      } else {
+        rankLabel = field(interaction, "rankText");
+        rankRole = matchRankRole(interaction.guild, rankLabel);
+        if (rankRole) rankLabel = `<@&${rankRole.id}>`;
       }
       return createTicket(interaction, {
         type: "verified",
-        subject: "Onaylı rol",
+        subject: name.slice(0, 80),
+        rankRoleId: rankRole?.id || null,
         answers: [
-          { name: "Riot ID", value: field(interaction, "riot") },
-          { name: "Rank", value: field(interaction, "rank") },
-          { name: "Uygun saat", value: field(interaction, "hours") },
-          { name: "Onay", value: "Kabul edildi" }
+          { name: "Ad Soyad", value: name },
+          { name: "Rank", value: rankLabel || "—" }
         ]
       });
     }
@@ -849,17 +1015,7 @@ async function routeTicket(interaction) {
 
   if (id === "ticket:approve") {
     if (!canUseBot(interaction.member)) return note(interaction, "Yetkin yok.");
-    if (ticket.type === "verified" && config.tickets.verifiedRoleId) {
-      let role = interaction.guild.roles.cache.get(config.tickets.verifiedRoleId);
-      if (!role) {
-        if (!interaction.deferred && !interaction.replied) {
-          await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-        }
-        role = await interaction.guild.roles.fetch(config.tickets.verifiedRoleId).catch(() => null);
-      }
-      if (role) return assignRole(interaction, role);
-      return note(interaction, "Onaylı rol bulunamadı.");
-    }
+    if (ticket.type === "verified" || ticket.rankRoleId) return approveVerified(interaction, ticket);
     return interaction.reply({
       flags: MessageFlags.Ephemeral,
       components: [
@@ -941,7 +1097,10 @@ module.exports = {
   saveTranscript,
   TYPE_LABELS,
   destekModal,
+  destekModalText,
   onayliModal,
+  rankRoles,
+  serverInfoPayload,
   rankModal,
   modModal,
   ticketPayload,

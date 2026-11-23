@@ -200,16 +200,17 @@ client.on("interactionCreate", async (interaction) => {
       }
     }
   } catch (err) {
-    const detail = err?.rawError ? JSON.stringify(err.rawError).slice(0, 500) : err.message;
-    console.error("[interaction] error:", detail);
-    await systemLog(client, "Komut hatasi", (interaction.commandName || interaction.customId || "") + " · " + err.message).catch(() => null);
-    if (interaction && interaction.isRepliable && interaction.isRepliable()) {
+    const where = interaction?.commandName || interaction?.customId || "interaction";
+    console.error("[interaction]", where, err?.stack || err);
+    if (err?.rawError) console.error("[interaction] body", JSON.stringify(err.rawError).slice(0, 800));
+    await systemLog(client, "Komut hatasi", `${where} · ${String(err?.message || err).slice(0, 180)}`).catch(() => null);
+    if (String(interaction?.customId || "").startsWith("ticket:")) {
+      await adminLog(client, "Talep hatası", `${where} · ${String(err?.message || err).slice(0, 180)}`).catch(() => null);
+    }
+    if (interaction?.isRepliable?.()) {
       const payload = shape({ content: `${emojiText("error")} İşlem tamamlanamadı. Tekrar dene.`, ephemeral: true });
-      if (interaction.deferred || interaction.replied) {
-        await interaction.followUp(payload).catch(() => null);
-      } else {
-        await interaction.reply(payload).catch(() => null);
-      }
+      if (interaction.deferred || interaction.replied) await interaction.followUp(payload).catch(() => null);
+      else await interaction.reply(payload).catch(() => null);
     }
   }
 });

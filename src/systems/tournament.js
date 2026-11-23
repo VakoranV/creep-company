@@ -207,22 +207,12 @@ async function handleTournamentButton(interaction) {
     return true;
   }
 
+  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const result = await handleTournamentAccept(interaction.member);
-  if (result?.already) {
-    await interaction.reply(
-      shape({
-        content: `Katılımcı rolün zaten var: <@&${config.tournament.participantRoleId}>`,
-        ephemeral: true
-      })
-    );
-  } else {
-    await interaction.reply(
-      shape({
-        content: `Rol verildi: <@&${config.tournament.participantRoleId}>`,
-        ephemeral: true
-      })
-    );
-  }
+  const content = result?.already
+    ? `Katılımcı rolün zaten var: <@&${config.tournament.participantRoleId}>`
+    : `Rol verildi: <@&${config.tournament.participantRoleId}>`;
+  await interaction.editReply({ content });
   return true;
 }
 
