@@ -58,6 +58,11 @@ const config = {
   tournament: {
     rulesChannelId: process.env.TOURNAMENT_RULES_CHANNEL_ID || "1560665356522229922",
     participantRoleId: process.env.TOURNAMENT_PARTICIPANT_ROLE_ID || "1560664468105592913"
+  },
+  links: {
+    site: "https://www.creepe-sports.com/",
+    youtube: "https://www.youtube.com/@CreepEspor",
+    x: "https://x.com/CreepEspor"
   }
 };
 

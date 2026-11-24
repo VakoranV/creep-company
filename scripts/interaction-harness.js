@@ -2,6 +2,7 @@ const path = require("node:path");
 const { MessageFlags } = require("discord.js");
 const config = require("../src/config");
 const tickets = require("../src/systems/tickets");
+const links = require("../src/systems/links");
 const help = require("../src/systems/help");
 const rooms = require("../src/systems/privateRooms");
 const registration = require("../src/systems/registration");
@@ -635,6 +636,20 @@ async function main() {
     if (calls[0] !== "deferReply") throw new Error(calls.join(","));
     if (!JSON.stringify(interaction.payload).includes("ticket:approve-role")) throw new Error("rol menüsü yok");
     return "rank verildi, onaylı rol menüsü";
+  });
+
+  await run("Bağlantı paneli", async () => {
+    const guild = { name: "CREEP E-SPOR", iconURL: () => null };
+    for (const kind of ["site", "youtube", "x"]) {
+      const payload = links.linkPanelPayload(kind, guild);
+      const blob = JSON.stringify(payload, (key, value) => (value && value.toJSON ? value.toJSON() : value));
+      if (!blob.includes(config.links[kind])) throw new Error(kind + " url");
+      if (!blob.includes('"style":5')) throw new Error(kind + " link düğmesi");
+      if (!flagHas(payload.flags, MessageFlags.IsComponentsV2)) throw new Error(kind + " v2");
+      if (payload.allowedMentions.parse.length) throw new Error(kind + " mention");
+    }
+    if (links.linkPanelPayload("yok")) throw new Error("uydurma link");
+    return "site, youtube, x";
   });
 
   const failed = results.filter((row) => !row.ok);

@@ -27,6 +27,7 @@ const { sendTicketPanel, addUserToTicket } = require("../systems/tickets");
 const { sendPrivateRoomPanel, addToRoom } = require("../systems/privateRooms");
 const { sendRegistrationPanel, setRegistrationRoles } = require("../systems/registration");
 const { sendHelpPanel, helpPanelPayload } = require("../systems/help");
+const { sendLinkPanel } = require("../systems/links");
 const { sendValorantRules } = require("../systems/tournament");
 const { startRecording, stopRecording, listRecordings, joinHomeVoice } = require("../systems/voice");
 const { getStatus } = require("../systems/health");
@@ -260,7 +261,10 @@ const commandData = [
         { name: "Ticket", value: "ticket" },
         { name: "Kayıt", value: "kayit" },
         { name: "Özel Oda", value: "oda" },
-        { name: "Yardım", value: "yardim" }
+        { name: "Yardım", value: "yardim" },
+        { name: "Site", value: "site" },
+        { name: "YouTube", value: "youtube" },
+        { name: "X", value: "x" }
       )
     ),
   new SlashCommandBuilder()
@@ -621,12 +625,22 @@ async function handleCommand(interaction) {
       ticket: "Destek paneli",
       kayit: "Kayıt paneli",
       oda: "Özel oda paneli",
-      yardim: "Yardım paneli"
+      yardim: "Yardım paneli",
+      site: "Site paneli",
+      youtube: "YouTube paneli",
+      x: "X paneli"
     };
-    if (tur === "ticket") await sendTicketPanel(interaction.channel);
-    if (tur === "kayit") await sendRegistrationPanel(interaction.channel);
-    if (tur === "oda") await sendPrivateRoomPanel(interaction.channel);
-    if (tur === "yardim") await sendHelpPanel(interaction.channel);
+    let sent = false;
+    if (tur === "ticket") sent = await sendTicketPanel(interaction.channel);
+    if (tur === "kayit") sent = await sendRegistrationPanel(interaction.channel);
+    if (tur === "oda") sent = await sendPrivateRoomPanel(interaction.channel);
+    if (tur === "yardim") sent = await sendHelpPanel(interaction.channel);
+    if (tur === "site" || tur === "youtube" || tur === "x") sent = await sendLinkPanel(interaction.channel, tur);
+    if (!sent) {
+      return interaction.editReply({
+        embeds: [embeds.warn("Panel yok", "Bu bağlantı kayıtlı değil.")]
+      });
+    }
     return interaction.editReply({
       embeds: [
         embeds.success("Panel kuruldu", `${labels[tur] || tur} bu kanala gönderildi.`)
