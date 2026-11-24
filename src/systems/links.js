@@ -1,6 +1,7 @@
-const { ActionRowBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
 const config = require("../config");
-const { buildPanel, guildIcon } = require("../utils/panels");
+const { asset } = require("../utils/embeds");
+const { buildPanel } = require("../utils/panels");
 const { buttonEmoji, emojiText } = require("../utils/emoji");
 
 const LINKS = {
@@ -8,19 +9,25 @@ const LINKS = {
     title: "Web sitesi",
     label: "Siteyi aç",
     icon: "info",
-    body: "Maçlar, kadro ve duyurular resmi sitede."
+    accent: 0xe0b33a,
+    footer: "creepe-sports.com",
+    body: "Maçlar, kadro ve duyurular."
   },
   youtube: {
     title: "YouTube",
     label: "Kanala git",
     icon: "screen",
-    body: "Maç anları ve editler Creep Espor kanalında."
+    accent: 0xff2a2a,
+    footer: "@CreepEspor",
+    body: "Maç anları ve editler."
   },
   x: {
     title: "X",
     label: "Hesabı aç",
-    icon: "star",
-    body: "Kısa duyurular resmi X hesabında."
+    icon: "badge",
+    accent: 0xffffff,
+    footer: "@CreepEspor",
+    body: "Duyurular ve kısa notlar."
   }
 };
 
@@ -37,21 +44,18 @@ function linkPanelPayload(kind, guild) {
   const payload = buildPanel({
     kicker: guild?.name || "CREEP E-SPOR",
     title: spec.title,
-    icon: guildIcon(guild),
-    sections: [
-      {
-        title: "Bağlantı",
-        body: `${emojiText(spec.icon)} ${spec.body}`
-      }
-    ],
-    footer: "Creep E-Spor",
-    banner: "welcome",
+    icon: "attachment://thumb-deer.png",
+    accent: spec.accent,
+    sections: [{ body: `${emojiText(spec.icon)} ${spec.body}` }],
+    footer: spec.footer,
+    banner: kind,
     rows: [
       new ActionRowBuilder().addComponents(
         new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(spec.label).setURL(url).setEmoji(buttonEmoji(spec.icon))
       )
     ]
   });
+  payload.files.push(new AttachmentBuilder(asset("deer"), { name: "thumb-deer.png" }));
   payload.allowedMentions = { parse: [] };
   return payload;
 }

@@ -7,6 +7,10 @@ const FILES = {
   ticket: "banner-ticket.jpg",
   tournament: "banner-tournament.jpg",
   help: "banner-help.jpg",
+  site: "banner-site.png",
+  youtube: "banner-youtube.png",
+  x: "banner-x.png",
+  deer: "thumb-deer.png",
   mark: "thumb-creep.jpg"
 };
 
