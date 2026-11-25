@@ -20,171 +20,304 @@
       -webkit-font-smoothing: antialiased;
       text-rendering: geometricPrecision;
     }
-    .frame { position: absolute; inset: 28px; border: 1px solid rgba(236,232,225,.22); z-index: 6; pointer-events: none; }
-    .frame b { position: absolute; width: 16px; height: 16px; border: 2px solid #FF4655; }
-    .frame .tl { top: -2px; left: -2px; border-width: 2px 0 0 2px; }
-    .frame .tr { top: -2px; right: -2px; border-width: 2px 2px 0 0; }
-    .frame .bl { bottom: -2px; left: -2px; border-width: 0 0 2px 2px; }
-    .frame .br { bottom: -2px; right: -2px; border-width: 0 2px 2px 0; }
-    .slash {
+    .grid {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background:
+        repeating-linear-gradient(90deg, transparent 0 79px, rgba(236,232,225,.055) 79px 80px),
+        repeating-linear-gradient(0deg, transparent 0 79px, rgba(236,232,225,.045) 79px 80px);
+    }
+    .mega {
+      position: absolute;
+      z-index: 0;
+      top: 50%;
+      font-family: Bebas, sans-serif;
+      font-size: 520px;
+      line-height: 0.78;
+      letter-spacing: -0.03em;
+      color: rgba(236,232,225,.07);
+      white-space: nowrap;
+      transform: translateY(-52%);
+      pointer-events: none;
+    }
+    .bar {
       position: absolute;
       top: -80px;
       bottom: -80px;
-      width: 46px;
       background: #FF4655;
-      transform: skewX(-9deg);
+      transform: skewX(-8deg);
       z-index: 1;
+    }
+    .speed { position: absolute; z-index: 2; pointer-events: none; }
+    .speed i {
+      position: absolute;
+      display: block;
+      height: 1px;
+      background: #ECE8E1;
+      transform: rotate(-16deg);
+      transform-origin: left center;
     }
     .vstrip {
       position: absolute;
       top: 50%;
       z-index: 2;
+      display: grid;
       transform: translate(-50%, -50%) rotate(90deg);
       transform-origin: center center;
       font-family: Bebas, sans-serif;
+      letter-spacing: 0.14em;
+      line-height: 0.9;
       white-space: nowrap;
-      letter-spacing: 0.16em;
-      line-height: 1;
       text-transform: uppercase;
     }
-    .outline { color: transparent; -webkit-text-stroke: 1.5px #ECE8E1; }
+    .vstrip span { grid-area: 1 / 1; }
+    .vstrip .g1 { transform: translateX(10px); opacity: 0.4; }
+    .vstrip .g2 { transform: translateX(22px); opacity: 0.16; }
+    .outline, .outline span { color: transparent; -webkit-text-stroke: 1.5px #ECE8E1; }
     .deer {
-      position: absolute;
-      z-index: 3;
-      top: 50%;
-      transform: translateY(-50%);
-      display: block;
-    }
-    .panel {
       position: absolute;
       z-index: 4;
       top: 50%;
       transform: translateY(-50%);
-      width: 500px;
-      padding: 36px 40px 30px;
-      background: #111111;
-      clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
+      display: block;
+      filter: drop-shadow(0 0 14px rgba(255,70,85,.32));
     }
-    .panel::before {
-      content: "";
+    .meta {
       position: absolute;
-      left: 0;
-      top: 36px;
-      bottom: 36px;
-      width: 2px;
-      background: #FF4655;
+      z-index: 6;
+      font-family: Oswald, sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      color: rgba(236,232,225,.72);
+    }
+    .frame { position: absolute; inset: 22px; border: 1px solid rgba(236,232,225,.2); z-index: 6; pointer-events: none; }
+    .frame b { position: absolute; width: 18px; height: 18px; border: 2px solid #FF4655; }
+    .frame .tl { top: -2px; left: -2px; border-width: 2px 0 0 2px; }
+    .frame .tr { top: -2px; right: -2px; border-width: 2px 2px 0 0; }
+    .frame .bl { bottom: -2px; left: -2px; border-width: 0 0 2px 2px; }
+    .frame .br { bottom: -2px; right: -2px; border-width: 0 2px 2px 0; }
+    .ruler {
+      position: absolute;
+      z-index: 6;
+      top: 14px;
+      left: 36px;
+      right: 36px;
+      height: 7px;
+      background: repeating-linear-gradient(90deg, rgba(236,232,225,.55) 0 1px, transparent 1px 22px);
+    }
+    .panel {
+      position: absolute;
+      z-index: 5;
+      top: 50%;
+      width: 524px;
+      padding: 26px 26px 22px;
+      transform: translateY(-50%);
+      background: #111111;
+      clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    }
+    .kicker {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 8px;
+      font-family: Oswald, sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      color: #FF4655;
     }
     .brand {
       font-family: Bebas, sans-serif;
-      font-size: 68px;
-      letter-spacing: 0.06em;
-      line-height: 0.86;
+      font-size: 62px;
+      letter-spacing: 0.05em;
+      line-height: 0.84;
       color: #ECE8E1;
     }
-    .brand i {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
-      margin-right: 14px;
-      background: #FF4655;
-      transform: translateY(-10px);
-    }
-    .rows { margin-top: 28px; display: flex; flex-direction: column; gap: 22px; }
-    .row { display: grid; grid-template-columns: 40px 1fr; column-gap: 16px; align-items: center; }
-    .ibox {
-      width: 40px;
-      height: 40px;
+    .rows { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+    .btn {
+      position: relative;
       display: grid;
-      place-items: center;
-      border: 1px solid rgba(236,232,225,.4);
-      clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px);
-      color: #FF4655;
+      grid-template-columns: 40px 26px 1fr;
+      column-gap: 12px;
+      align-items: center;
+      min-height: 68px;
+      padding: 8px 14px 8px 0;
+      background: #0c1219;
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
     }
+    .btn::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 12px;
+      bottom: 12px;
+      width: 3px;
+      background: #FF4655;
+    }
+    .num {
+      font-family: Oswald, sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      color: #FF4655;
+      padding-left: 14px;
+    }
+    .ibox { color: #FF4655; display: grid; place-items: center; }
     .ibox svg { width: 18px; height: 18px; display: block; }
     .name {
       font-family: Bebas, sans-serif;
-      font-size: 32px;
-      letter-spacing: 0.08em;
-      line-height: 0.9;
+      font-size: 30px;
+      letter-spacing: 0.07em;
+      line-height: 0.88;
       color: #ECE8E1;
     }
     .handle {
-      margin-top: 3px;
+      margin-top: 2px;
       font-family: Oswald, sans-serif;
       font-weight: 500;
-      font-size: 16px;
+      font-size: 14px;
       letter-spacing: 0.03em;
-      color: rgba(236,232,225,.62);
+      color: rgba(236,232,225,.6);
     }
+    .grain { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; opacity: 0.16; mix-blend-mode: overlay; pointer-events: none; }
 
-    .a .slash { left: 188px; }
-    .a .creep { left: 58px; font-size: 88px; }
-    .a .deer { left: 196px; width: 430px; height: 651px; }
-    .a .socials { left: 790px; font-size: 62px; color: rgba(236,232,225,.42); -webkit-text-stroke: 0; }
-    .a .panel { right: 52px; }
+    .a .mega { left: -90px; }
+    .a .bar.thick { left: 228px; width: 86px; }
+    .a .bar.mid { left: 164px; width: 20px; }
+    .a .bar.thin { left: 138px; width: 6px; }
+    .a .speed { left: 118px; top: 120px; }
+    .a .creep { left: 46px; font-size: 128px; }
+    .a .espor { left: 730px; font-size: 54px; color: rgba(255,70,85,.8); -webkit-text-stroke: 0; }
+    .a .socials { left: 860px; font-size: 58px; color: rgba(236,232,225,.4); -webkit-text-stroke: 0; }
+    .a .edge { left: auto; right: 6px; font-size: 36px; transform: translate(50%, -50%) rotate(90deg); -webkit-text-stroke: 1px rgba(255,70,85,.85); }
+    .a .deer { left: 196px; width: 468px; height: 709px; }
+    .a .panel { right: 64px; }
 
-    .b .slash { left: 1040px; }
-    .b .socials { left: 62px; font-size: 54px; -webkit-text-stroke: 1.25px #FF4655; }
-    .b .panel { left: 128px; }
-    .b .creep { left: 800px; font-size: 104px; color: rgba(236,232,225,.92); -webkit-text-stroke: 0; }
-    .b .deer { right: 56px; left: auto; width: 400px; height: auto; }
+    .b .mega { right: -160px; }
+    .b .bar.thick { left: 1128px; width: 78px; }
+    .b .bar.mid { left: 1236px; width: 16px; }
+    .b .bar.thin { left: 1272px; width: 5px; }
+    .b .speed { left: 1088px; top: 160px; }
+    .b .socials { left: 52px; font-size: 50px; -webkit-text-stroke: 1.15px #FF4655; }
+    .b .panel { left: 118px; }
+    .b .espor { left: 690px; font-size: 46px; color: transparent; -webkit-text-stroke: 1.15px rgba(236,232,225,.55); }
+    .b .creep { left: 860px; font-size: 136px; color: rgba(236,232,225,.9); -webkit-text-stroke: 0; }
+    .b .deer { right: 48px; left: auto; width: 430px; height: auto; }
   </style>
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute">
+    <filter id="cream" x="0" y="0" width="100%" height="100%">
+      <feFlood flood-color="#ECE8E1" result="flood"/>
+      <feComposite in="flood" in2="SourceAlpha" operator="in"/>
+    </filter>
+    <filter id="grain">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </svg>
+
   <article class="card a">
-    <div class="slash"></div>
-    <div class="vstrip creep outline">CREEP E-SPOR</div>
-    <div class="vstrip socials outline">X&nbsp;&nbsp;&nbsp;YOUTUBE&nbsp;&nbsp;&nbsp;WEB SİTESİ</div>
+    <div class="grid"></div>
+    <div class="mega">CREEP</div>
+    <div class="bar thick"></div>
+    <div class="bar mid"></div>
+    <div class="bar thin"></div>
+    <div class="speed">
+      <i style="width:110px;top:0;opacity:.45"></i>
+      <i style="width:64px;top:14px;opacity:.28"></i>
+      <i style="width:140px;top:560px;opacity:.35"></i>
+      <i style="width:48px;top:578px;opacity:.22"></i>
+    </div>
+    <div class="vstrip creep outline">
+      <span class="g2">CREEP E-SPOR</span>
+      <span class="g1">CREEP E-SPOR</span>
+      <span>CREEP E-SPOR</span>
+    </div>
+    <div class="vstrip espor">E-SPOR</div>
+    <div class="vstrip socials">X&nbsp;&nbsp;YOUTUBE&nbsp;&nbsp;WEB SİTESİ</div>
+    <div class="vstrip edge outline">CREEP</div>
     <svg class="deer" viewBox="0 0 1357 2056" aria-hidden="true">
-      <filter id="cream" x="0" y="0" width="100%" height="100%">
-        <feFlood flood-color="#ECE8E1" result="flood"/>
-        <feComposite in="flood" in2="SourceAlpha" operator="in"/>
-      </filter>
       <image href="../../assets/brand/creep-deer.png" width="1357" height="2056" filter="url(#cream)"/>
     </svg>
     <div class="panel">
-      <div class="brand"><i></i>CREEP E-SPOR</div>
+      <div class="kicker"><span>// CREEP E-SPOR</span><span>S2</span></div>
+      <div class="brand">CREEP E-SPOR</div>
       <div class="rows">
-        <div class="row">
+        <div class="btn">
+          <div class="num">01</div>
           <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></div>
           <div><div class="name">X</div><div class="handle">@CreepEspor</div></div>
         </div>
-        <div class="row">
+        <div class="btn">
+          <div class="num">02</div>
           <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></div>
           <div><div class="name">YOUTUBE</div><div class="handle">youtube.com/@CreepEspor</div></div>
         </div>
-        <div class="row">
+        <div class="btn">
+          <div class="num">03</div>
           <div class="ibox"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg></div>
           <div><div class="name">WEB SİTESİ</div><div class="handle">creepe-sports.com</div></div>
         </div>
       </div>
     </div>
+    <div class="meta" style="top:36px;left:40px">// CREEP E-SPOR</div>
+    <div class="meta" style="top:36px;right:40px">S2</div>
+    <div class="meta" style="bottom:34px;left:40px">// MEDYA</div>
+    <div class="ruler"></div>
     <div class="frame"><b class="tl"></b><b class="tr"></b><b class="bl"></b><b class="br"></b></div>
+    <svg class="grain"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
   </article>
 
   <article class="card b">
-    <div class="slash"></div>
-    <div class="vstrip socials outline">X&nbsp;&nbsp;&nbsp;YOUTUBE&nbsp;&nbsp;&nbsp;WEB SİTESİ</div>
+    <div class="grid"></div>
+    <div class="mega">CREEP</div>
+    <div class="bar thick"></div>
+    <div class="bar mid"></div>
+    <div class="bar thin"></div>
+    <div class="speed">
+      <i style="width:96px;top:40px;opacity:.4"></i>
+      <i style="width:52px;top:56px;opacity:.22"></i>
+      <i style="width:120px;top:520px;opacity:.32"></i>
+      <i style="width:40px;top:536px;opacity:.2"></i>
+    </div>
+    <div class="vstrip socials outline">X&nbsp;&nbsp;YOUTUBE&nbsp;&nbsp;WEB SİTESİ</div>
     <div class="panel">
-      <div class="brand"><i></i>CREEP E-SPOR</div>
+      <div class="kicker"><span>// CREEP E-SPOR</span><span>S2</span></div>
+      <div class="brand">CREEP E-SPOR</div>
       <div class="rows">
-        <div class="row">
+        <div class="btn">
+          <div class="num">01</div>
           <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></div>
           <div><div class="name">X</div><div class="handle">@CreepEspor</div></div>
         </div>
-        <div class="row">
+        <div class="btn">
+          <div class="num">02</div>
           <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></div>
           <div><div class="name">YOUTUBE</div><div class="handle">youtube.com/@CreepEspor</div></div>
         </div>
-        <div class="row">
+        <div class="btn">
+          <div class="num">03</div>
           <div class="ibox"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg></div>
           <div><div class="name">WEB SİTESİ</div><div class="handle">creepe-sports.com</div></div>
         </div>
       </div>
     </div>
-    <div class="vstrip creep">CREEP E-SPOR</div>
-    <img class="deer gold" src="../../assets/brand/creep-deer.png" alt="" />
+    <div class="vstrip espor">E-SPOR</div>
+    <div class="vstrip creep">
+      <span class="g2">CREEP E-SPOR</span>
+      <span class="g1">CREEP E-SPOR</span>
+      <span>CREEP E-SPOR</span>
+    </div>
+    <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
+    <div class="meta" style="top:36px;left:40px">// CREEP E-SPOR</div>
+    <div class="meta" style="top:36px;right:40px">S2</div>
+    <div class="meta" style="bottom:34px;right:40px">// MEDYA</div>
+    <div class="ruler"></div>
     <div class="frame"><b class="tl"></b><b class="tr"></b><b class="bl"></b><b class="br"></b></div>
+    <svg class="grain"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
   </article>
 </body>
 </html>
