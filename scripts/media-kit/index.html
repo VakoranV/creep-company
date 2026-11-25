@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @font-face {
+      font-family: "Bebas Neue";
+      src: url("fonts/bebas.woff2") format("woff2");
+      font-weight: 400;
+      font-display: block;
+    }
+    @font-face {
+      font-family: Montserrat;
+      src: url("fonts/montserrat-latin.woff2") format("woff2");
+      font-weight: 600;
+      unicode-range: U+0000-00FF, U+0131;
+      font-display: block;
+    }
+    @font-face {
+      font-family: Montserrat;
+      src: url("fonts/montserrat.woff2") format("woff2");
+      font-weight: 600;
+      unicode-range: U+0100-024F;
+      font-display: block;
+    }
+    @font-face {
+      font-family: Inter;
+      src: url("fonts/inter-latin.woff2") format("woff2");
+      font-weight: 400;
+      unicode-range: U+0000-00FF, U+0131;
+      font-display: block;
+    }
+    @font-face {
+      font-family: Inter;
+      src: url("fonts/inter.woff2") format("woff2");
+      font-weight: 400;
+      unicode-range: U+0100-024F;
+      font-display: block;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      background: #050505;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: geometricPrecision;
+    }
+
+    .card {
+      position: relative;
+      width: 1600px;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 38%, rgba(224, 179, 58, 0.07), transparent 62%),
+        radial-gradient(ellipse 90% 80% at 50% 42%, #141414 0%, #0a0a0a 58%, #050505 100%);
+      color: #f4f4f4;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.055;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.9'/></svg>");
+      mix-blend-mode: overlay;
+    }
+
+    .card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.55) 100%);
+    }
+
+    .inner {
+      position: relative;
+      z-index: 1;
+      padding: 92px 0 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .deer {
+      width: 292px;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 0 28px rgba(224, 179, 58, 0.28));
+    }
+
+    .word {
+      margin-top: 22px;
+      font-family: "Bebas Neue", sans-serif;
+      font-size: 84px;
+      line-height: 0.9;
+      letter-spacing: 0.16em;
+      color: #f7f6f3;
+      padding-left: 0.16em;
+    }
+
+    .tick {
+      width: 56px;
+      height: 2px;
+      margin-top: 22px;
+      background: #e0b33a;
+      border-radius: 1px;
+    }
+
+    .rows {
+      width: 620px;
+      margin-top: 56px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 34px 1fr;
+      column-gap: 20px;
+      align-items: center;
+      padding: 22px 4px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .row:last-child {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .icon {
+      width: 28px;
+      height: 28px;
+      color: #e0b33a;
+      display: block;
+    }
+
+    .name {
+      font-family: Montserrat, sans-serif;
+      font-weight: 600;
+      font-size: 22px;
+      letter-spacing: 0.2em;
+      line-height: 1;
+      color: #f4f4f4;
+    }
+
+    .handle {
+      margin-top: 7px;
+      font-family: Inter, sans-serif;
+      font-weight: 400;
+      font-size: 16px;
+      letter-spacing: 0.01em;
+      line-height: 1;
+      color: #8e8e8e;
+    }
+  </style>
+</head>
+<body>
+  <article class="card">
+    <div class="inner">
+      <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
+      <h1 class="word">CREEP E-SPOR</h1>
+      <div class="tick"></div>
+      <div class="rows">
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
+          <div>
+            <div class="name">X</div>
+            <div class="handle">@CreepEspor</div>
+          </div>
+        </div>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          <div>
+            <div class="name">YOUTUBE</div>
+            <div class="handle">youtube.com/@CreepEspor</div>
+          </div>
+        </div>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg>
+          <div>
+            <div class="name">WEB SİTESİ</div>
+            <div class="handle">creepe-sports.com</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </article>
+</body>
+</html>
