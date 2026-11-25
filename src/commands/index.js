@@ -27,7 +27,7 @@ const { sendTicketPanel, addUserToTicket } = require("../systems/tickets");
 const { sendPrivateRoomPanel, addToRoom } = require("../systems/privateRooms");
 const { sendRegistrationPanel, setRegistrationRoles } = require("../systems/registration");
 const { sendHelpPanel, helpPanelPayload } = require("../systems/help");
-const { sendLinkPanel } = require("../systems/links");
+const { sendLinkPanel, sendMediaPanel } = require("../systems/links");
 const { sendValorantRules } = require("../systems/tournament");
 const { startRecording, stopRecording, listRecordings, joinHomeVoice } = require("../systems/voice");
 const { getStatus } = require("../systems/health");
@@ -264,7 +264,8 @@ const commandData = [
         { name: "Yardım", value: "yardim" },
         { name: "Site", value: "site" },
         { name: "YouTube", value: "youtube" },
-        { name: "X", value: "x" }
+        { name: "X", value: "x" },
+        { name: "Medya", value: "medya" }
       )
     ),
   new SlashCommandBuilder()
@@ -628,7 +629,8 @@ async function handleCommand(interaction) {
       yardim: "Yardım paneli",
       site: "Site paneli",
       youtube: "YouTube paneli",
-      x: "X paneli"
+      x: "X paneli",
+      medya: "Medya paneli"
     };
     let sent = false;
     if (tur === "ticket") sent = await sendTicketPanel(interaction.channel);
@@ -636,6 +638,7 @@ async function handleCommand(interaction) {
     if (tur === "oda") sent = await sendPrivateRoomPanel(interaction.channel);
     if (tur === "yardim") sent = await sendHelpPanel(interaction.channel);
     if (tur === "site" || tur === "youtube" || tur === "x") sent = await sendLinkPanel(interaction.channel, tur);
+    if (tur === "medya") sent = await sendMediaPanel(interaction.channel);
     if (!sent) {
       return interaction.editReply({
         embeds: [embeds.warn("Panel yok", "Bu bağlantı kayıtlı değil.")]

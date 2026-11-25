@@ -108,7 +108,7 @@ function categoryEmbed(key) {
       title: "Yetkili",
       body: [
         `Komutlar <#${config.channels.staffCommands}> kanalında kullanılır.`,
-        "`/panel` ticket, kayit, oda, yardim, site, youtube, x",
+        "`/panel` ticket, kayit, oda, yardim, site, youtube, x, medya",
         "`/kufur-sifirla` `/otorol-tara` `/bot-durum`"
       ].join("\n")
     }

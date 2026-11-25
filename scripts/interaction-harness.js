@@ -652,6 +652,23 @@ async function main() {
     return "site, youtube, x";
   });
 
+  await run("Medya paneli", async () => {
+    const payload = links.mediaPanelPayload();
+    const blob = JSON.stringify(payload, (key, value) => (value && value.toJSON ? value.toJSON() : value));
+    for (const kind of ["site", "youtube", "x"]) {
+      if (!blob.includes(config.links[kind])) throw new Error(kind + " url");
+    }
+    if ((blob.match(/"style":5/g) || []).length !== 3) throw new Error("üç link düğmesi");
+    if (blob.includes("14725946") || blob.includes("accent_color") || blob.includes('"type":14')) {
+      throw new Error("sarı çizgi veya ayraç");
+    }
+    if (!blob.includes("creepe-sports.com") || !blob.includes("@CreepEspor")) throw new Error("kısa metin");
+    if (payload.files.length !== 3) throw new Error("üç afiş");
+    if (!flagHas(payload.flags, MessageFlags.IsComponentsV2)) throw new Error("v2");
+    if (payload.allowedMentions.parse.length) throw new Error("mention");
+    return "web, x, youtube";
+  });
+
   const failed = results.filter((row) => !row.ok);
   for (const row of results) console.log(`${row.ok ? "OK" : "FAIL"}\t${row.name}\t${row.cause}`);
   if (failed.length) process.exit(1);
