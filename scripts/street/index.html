@@ -34,16 +34,16 @@
       height: 112%;
       object-fit: cover;
       z-index: 0;
-      filter: blur(3px) saturate(.85) contrast(1.06) brightness(.9);
-      opacity: .8;
+      filter: blur(2px) saturate(.9) contrast(1.14) brightness(.76);
+      opacity: .88;
     }
     .wash {
       position: absolute;
       inset: 0;
       z-index: 1;
       background:
-        radial-gradient(ellipse at 50% 42%, rgba(15,25,35,.08) 0%, rgba(15,25,35,.22) 48%, rgba(15,25,35,.7) 100%),
-        linear-gradient(180deg, rgba(15,25,35,.28), transparent 18% 80%, #0F1923);
+        radial-gradient(ellipse at 50% 40%, rgba(15,25,35,0) 0%, rgba(15,25,35,.12) 36%, rgba(8,10,14,.82) 100%),
+        linear-gradient(180deg, rgba(8,10,14,.4), transparent 14% 70%, rgba(15,25,35,.78));
       pointer-events: none;
     }
     .grade {
@@ -63,6 +63,22 @@
         repeating-linear-gradient(0deg, transparent 0 79px, rgba(236,232,225,.035) 79px 80px);
       pointer-events: none;
     }
+    .burst {
+      position: absolute;
+      z-index: 3;
+      width: 980px;
+      height: 980px;
+      background:
+        radial-gradient(circle at 48% 42%, rgba(255,70,85,.72), transparent 26%),
+        conic-gradient(from 210deg at 48% 42%,
+          transparent 0 9deg, rgba(255,70,85,.55) 9deg 12deg,
+          transparent 12deg 24deg, rgba(255,70,85,.32) 24deg 27deg,
+          transparent 27deg 42deg, rgba(255,70,85,.48) 42deg 47deg,
+          transparent 47deg 360deg);
+      filter: blur(3px);
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
     .bar {
       position: absolute;
       top: -90px;
@@ -71,36 +87,81 @@
       transform: skewX(-8deg);
       z-index: 3;
     }
+    .bar.mid {
+      background: repeating-linear-gradient(180deg, #FF4655 0 22px, transparent 22px 34px);
+      filter: blur(.4px);
+      box-shadow: -14px 0 16px rgba(255,70,85,.45), 10px 0 0 rgba(255,70,85,.22);
+    }
+    .shadow {
+      position: absolute;
+      z-index: 4;
+      height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(0,0,0,.78), rgba(0,0,0,.28) 48%, transparent 74%);
+      filter: blur(3px);
+      pointer-events: none;
+    }
+    .bounce {
+      position: absolute;
+      z-index: 3;
+      height: 90px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, rgba(255,70,85,.32), transparent 70%);
+      filter: blur(12px);
+      pointer-events: none;
+    }
     .fig {
       position: absolute;
       z-index: 6;
       filter:
-        drop-shadow(-1px 0 0.5px rgba(255,70,85,.8))
-        drop-shadow(1px 0 0.5px rgba(80,220,255,.55))
-        drop-shadow(0 0 14px rgba(255,70,85,.2));
+        drop-shadow(-2px 0 1.5px rgba(255,70,85,.85))
+        drop-shadow(2px 0 1.5px rgba(80,225,255,.7))
+        drop-shadow(0 0 18px rgba(255,70,85,.28));
     }
     .fig img {
       display: block;
       height: 100%;
       width: auto;
-      -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 74%, transparent 100%);
-      mask-image: linear-gradient(180deg, #000 0%, #000 74%, transparent 100%);
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 88%, transparent 100%);
+      mask-image: linear-gradient(180deg, #000 0%, #000 88%, transparent 100%);
     }
     .fig.back {
       z-index: 4;
       filter:
-        brightness(.66) saturate(.8)
-        drop-shadow(-1px 0 0.4px rgba(255,70,85,.5))
-        drop-shadow(1px 0 0.4px rgba(80,220,255,.3));
+        brightness(.62) saturate(.78)
+        drop-shadow(-2px 0 1.2px rgba(255,70,85,.6))
+        drop-shadow(2px 0 1.2px rgba(80,225,255,.4));
+    }
+    .fig.back img {
+      -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
+      mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
     }
     .fx { position: absolute; z-index: 5; pointer-events: none; }
     .fx.front { z-index: 7; }
     .floor {
       position: absolute;
       left: 0; right: 0; bottom: 0;
-      height: 210px;
+      height: 160px;
       z-index: 7;
-      background: linear-gradient(transparent, rgba(15,25,35,.88) 78%);
+      background: linear-gradient(transparent, rgba(15,25,35,.55));
+      pointer-events: none;
+    }
+    .mist {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 240px;
+      z-index: 8;
+      background:
+        radial-gradient(ellipse at 42% 100%, rgba(190,205,214,.14), transparent 58%),
+        radial-gradient(ellipse at 68% 90%, rgba(255,70,85,.1), transparent 50%),
+        linear-gradient(transparent, rgba(15,25,35,.42));
+      pointer-events: none;
+    }
+    .vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 8;
+      background: radial-gradient(ellipse at 50% 42%, transparent 36%, rgba(5,8,12,.62) 100%);
       pointer-events: none;
     }
     .crest {
@@ -121,11 +182,23 @@
     .crest .geo { position: absolute; inset: 0; width: 100%; height: 100%; }
     .crest .deer {
       position: absolute;
-      left: 10%;
-      top: 6%;
-      width: 80%;
+      left: 3%;
+      top: 0;
+      width: 94%;
       height: auto;
-      filter: drop-shadow(0 0 8px rgba(255,70,85,.55));
+      filter: drop-shadow(0 0 10px rgba(255,70,85,.6));
+    }
+    .crest .mark {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 42px;
+      text-align: center;
+      font-family: Oswald, sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.26em;
+      color: #FF4655;
     }
     .panel {
       position: absolute;
@@ -167,7 +240,7 @@
       line-height: 0.84;
       color: #ECE8E1;
     }
-    .rows { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+    .rows { margin-top: 14px; display: flex; flex-direction: column; gap: 0; }
     .btn {
       position: relative;
       display: grid;
@@ -196,8 +269,17 @@
       color: #FF4655;
       padding-left: 16px;
     }
-    .ibox { color: #FF4655; display: grid; place-items: center; }
-    .ibox svg { width: 26px; height: 26px; display: block; }
+    .ibox {
+      color: #FF4655;
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      background: rgba(255,70,85,.16);
+      clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+    }
+    .ibox svg { width: 22px; height: 22px; display: block; }
+    .btn + .btn { box-shadow: inset 0 1px 0 rgba(236,232,225,.14); }
     .name {
       font-family: Bebas, sans-serif;
       font-size: 32px;
@@ -240,7 +322,11 @@
     .grain { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 12; opacity: 0.1; mix-blend-mode: overlay; pointer-events: none; }
 
     .a .map { object-position: 46% 70%; }
-    .a .crest { left: 22px; top: 148px; width: 348px; height: 680px; }
+    .a .burst { left: 180px; top: -40px; }
+    .a .crest { left: 22px; top: 148px; width: 348px; height: 640px; }
+    .a .shadow.ph { left: 500px; top: 890px; width: 240px; }
+    .a .shadow.jt { left: 740px; top: 930px; width: 320px; }
+    .a .bounce { left: 560px; top: 860px; width: 520px; }
     .a .phoenix { height: 700px; left: 280px; top: 160px; }
     .a .jett { height: 900px; left: 360px; top: 28px; }
     .a .bar.thin { left: 400px; width: 8px; }
@@ -251,7 +337,11 @@
     .a .panel { right: 32px; }
 
     .b .map { object-position: 58% 46%; }
-    .b .crest { right: 18px; top: 160px; width: 300px; height: 660px; }
+    .b .burst { left: 280px; top: -60px; }
+    .b .crest { right: 18px; top: 160px; width: 300px; height: 620px; }
+    .b .shadow.ry { left: 540px; top: 880px; width: 220px; }
+    .b .shadow.jt { left: 800px; top: 930px; width: 300px; }
+    .b .bounce { left: 600px; top: 860px; width: 480px; }
     .b .reyna { height: 760px; left: 360px; top: 48px; }
     .b .jett { height: 900px; left: 470px; top: 24px; }
     .b .bar.thin { left: 468px; width: 8px; }
@@ -279,6 +369,8 @@
       <polyline points="10,622 10,690 78,690" fill="none" stroke="#FF4655" stroke-width="3.5"/>
       <polyline points="322,690 390,690 390,622" fill="none" stroke="#FF4655" stroke-width="3.5"/>
       <path d="M40 10 H70 M330 10 H360 M40 690 H70 M330 690 H360" stroke="rgba(236,232,225,.45)" stroke-width="1"/>
+      <path d="M200 28 V48 M186 36 H214 M28 200 H48 M352 200 H372 M200 652 V672" stroke="rgba(255,70,85,.7)" stroke-width="1.2"/>
+      <path d="M24 120 H40 M24 160 H34 M360 120 H376 M360 160 H370" stroke="rgba(236,232,225,.4)" stroke-width="1"/>
     </symbol>
   </svg>
 
@@ -287,37 +379,46 @@
     <div class="wash"></div>
     <div class="grade"></div>
     <div class="grid"></div>
+    <div class="burst"></div>
     <div class="bar thin"></div>
     <div class="bar mid"></div>
     <div class="bar thick"></div>
+    <div class="bounce"></div>
+    <div class="shadow ph"></div>
     <div class="fig back phoenix"><img src="/tmp/valorant/phoenix.png" alt="" /></div>
-    <svg class="fx fire" viewBox="0 0 220 280" fill="none">
-      <path d="M40 230 C 70 160, 50 120, 90 70" stroke="#FF4655" stroke-width="2" opacity=".7"/>
-      <path d="M110 240 C 130 170, 100 130, 150 60" stroke="#ff6a3d" stroke-width="1.4" opacity=".55"/>
-      <path d="M70 200 C 90 150, 80 110, 120 80" stroke="#FF4655" stroke-width="1" opacity=".4"/>
-      <circle cx="92" cy="64" r="3" fill="#FF4655"/>
-      <circle cx="154" cy="52" r="2.2" fill="#ff6a3d"/>
-      <circle cx="70" cy="110" r="1.6" fill="#FF4655" opacity=".8"/>
-      <circle cx="140" cy="100" r="1.4" fill="#ECE8E1" opacity=".7"/>
-      <circle cx="48" cy="160" r="1.5" fill="#FF4655" opacity=".65"/>
+    <svg class="fx fire" viewBox="0 0 160 200" fill="none">
+      <path d="M30 170 C 48 120, 36 90, 62 40" stroke="#FF4655" stroke-width="1.6" opacity=".8"/>
+      <path d="M78 180 C 90 130, 70 100, 108 48" stroke="#ff6a3d" stroke-width="1.2" opacity=".65"/>
+      <path d="M50 150 C 70 110, 60 80, 96 55" stroke="#FF4655" stroke-width="1" opacity=".45"/>
+      <circle cx="64" cy="36" r="2.6" fill="#FF4655"/>
+      <circle cx="112" cy="44" r="2" fill="#ff6a3d"/>
+      <circle cx="48" cy="70" r="1.5" fill="#FF4655"/>
+      <circle cx="96" cy="78" r="1.3" fill="#ECE8E1" opacity=".75"/>
+      <circle cx="34" cy="110" r="1.4" fill="#FF4655" opacity=".7"/>
+      <circle cx="120" cy="96" r="1.2" fill="#ff6a3d" opacity=".8"/>
     </svg>
+    <div class="shadow jt"></div>
     <div class="fig jett"><img src="/tmp/valorant/jett.png" alt="" /></div>
-    <svg class="fx front wind" viewBox="0 0 300 240" fill="none">
-      <path d="M8 150 C 90 40, 150 190, 292 70" stroke="rgba(120,230,255,.7)" stroke-width="1.6"/>
-      <path d="M20 180 C 100 100, 170 200, 280 120" stroke="rgba(236,232,225,.4)" stroke-width="1.1"/>
-      <path d="M40 110 C 110 60, 160 120, 250 40" stroke="#FF4655" stroke-opacity=".55" stroke-width="1.3"/>
-      <path d="M70 90 C 120 50, 150 90, 210 48" stroke="rgba(120,230,255,.45)" stroke-width="1"/>
-      <polygon points="236,46 252,78 242,80" fill="#ECE8E1" opacity=".75"/>
-      <polygon points="262,28 280,64 268,66" fill="#ECE8E1" opacity=".55"/>
-      <polygon points="214,70 226,96 218,97" fill="rgba(120,230,255,.8)"/>
+    <svg class="fx front wind" viewBox="0 0 240 180" fill="none">
+      <path d="M20 110 C 70 40, 120 140, 220 50" stroke="rgba(130,235,255,.75)" stroke-width="1.6"/>
+      <path d="M10 140 C 80 70, 130 160, 230 90" stroke="rgba(236,232,225,.4)" stroke-width="1.1"/>
+      <path d="M40 80 C 90 30, 140 90, 200 28" stroke="#FF4655" stroke-opacity=".5" stroke-width="1.2"/>
+      <path d="M120 20 A 46 46 0 1 1 118 108" stroke="rgba(130,235,255,.35)" stroke-width="1"/>
+      <polygon points="188,34 204,66 194,68" fill="#ECE8E1" opacity=".85"/>
+      <polygon points="210,18 228,52 216,54" fill="#ECE8E1" opacity=".6"/>
+      <polygon points="166,58 180,86 170,88" fill="rgba(130,235,255,.85)"/>
+      <polygon points="150,24 162,48 154,49" fill="#ECE8E1" opacity=".45"/>
     </svg>
     <div class="floor"></div>
+    <div class="mist"></div>
+    <div class="vignette"></div>
     <div class="crest">
       <div class="glow"></div>
       <svg class="geo"><use href="#geo"/></svg>
       <svg class="deer" viewBox="0 0 1357 2056" aria-hidden="true">
         <image href="../../assets/brand/creep-deer.png" width="1357" height="2056" filter="url(#cream)"/>
       </svg>
+      <div class="mark">CREEP E-SPOR</div>
     </div>
     <div class="panel">
       <div class="kicker"><span>// CREEP E-SPOR</span><span>S2</span></div>
@@ -353,32 +454,43 @@
     <div class="wash"></div>
     <div class="grade"></div>
     <div class="grid"></div>
+    <div class="burst"></div>
     <div class="bar thin"></div>
     <div class="bar mid"></div>
     <div class="bar thick"></div>
+    <div class="bounce"></div>
+    <div class="shadow ry"></div>
     <div class="fig back reyna"><img src="/tmp/valorant/reyna.png" alt="" /></div>
-    <svg class="fx soul" viewBox="0 0 240 320" fill="none">
-      <path d="M30 260 C 80 180, 40 120, 110 40" stroke="#c44bff" stroke-width="2" opacity=".65"/>
-      <path d="M90 280 C 140 190, 100 140, 180 70" stroke="#9b4dff" stroke-width="1.4" opacity=".5"/>
-      <path d="M50 200 C 100 150, 90 100, 160 80" stroke="#e7b6ff" stroke-width="1" opacity=".45"/>
-      <ellipse cx="120" cy="90" rx="18" ry="10" fill="#b44bff" opacity=".18"/>
-      <circle cx="112" cy="36" r="2.4" fill="#e7b6ff"/>
-      <circle cx="184" cy="64" r="1.8" fill="#c44bff"/>
-      <circle cx="70" cy="120" r="1.5" fill="#e7b6ff" opacity=".8"/>
+    <svg class="fx soul" viewBox="0 0 180 220" fill="none">
+      <circle cx="70" cy="120" r="26" fill="#b44bff" opacity=".22"/>
+      <circle cx="70" cy="120" r="11" fill="#f0d0ff" opacity=".9"/>
+      <circle cx="70" cy="120" r="20" stroke="#d07bff" stroke-width="1.4"/>
+      <circle cx="70" cy="120" r="32" stroke="#9b4dff" stroke-width="1" opacity=".45"/>
+      <path d="M70 88 C 90 60, 80 40, 108 22" stroke="#e7b6ff" stroke-width="1.2" opacity=".7"/>
+      <path d="M48 140 C 30 170, 40 190, 24 206" stroke="#c44bff" stroke-width="1.3" opacity=".6"/>
+      <circle cx="112" cy="20" r="1.8" fill="#f0d0ff"/>
+      <circle cx="22" cy="200" r="1.5" fill="#c44bff"/>
+      <circle cx="100" cy="70" r="1.3" fill="#e7b6ff" opacity=".8"/>
     </svg>
+    <div class="shadow jt"></div>
     <div class="fig jett"><img src="/tmp/valorant/jett.png" alt="" /></div>
-    <svg class="fx front wind" viewBox="0 0 280 230" fill="none">
-      <path d="M6 140 C 80 30, 140 180, 274 64" stroke="rgba(120,230,255,.7)" stroke-width="1.6"/>
-      <path d="M16 176 C 90 96, 160 190, 260 112" stroke="rgba(236,232,225,.38)" stroke-width="1.1"/>
-      <path d="M36 100 C 100 48, 150 112, 236 36" stroke="#FF4655" stroke-opacity=".5" stroke-width="1.3"/>
-      <polygon points="220,40 236,74 226,76" fill="#ECE8E1" opacity=".75"/>
-      <polygon points="246,22 264,58 252,60" fill="#ECE8E1" opacity=".5"/>
+    <svg class="fx front wind" viewBox="0 0 220 160" fill="none">
+      <path d="M12 100 C 60 30, 110 130, 208 46" stroke="rgba(130,235,255,.75)" stroke-width="1.6"/>
+      <path d="M8 128 C 70 60, 120 140, 210 84" stroke="rgba(236,232,225,.38)" stroke-width="1.1"/>
+      <path d="M36 70 C 80 24, 130 80, 190 22" stroke="#FF4655" stroke-opacity=".5" stroke-width="1.2"/>
+      <path d="M110 16 A 40 40 0 1 1 108 96" stroke="rgba(130,235,255,.35)" stroke-width="1"/>
+      <polygon points="172,28 188,58 178,60" fill="#ECE8E1" opacity=".85"/>
+      <polygon points="194,12 210,44 198,46" fill="#ECE8E1" opacity=".55"/>
+      <polygon points="150,50 162,76 154,77" fill="rgba(130,235,255,.8)"/>
     </svg>
     <div class="floor"></div>
+    <div class="mist"></div>
+    <div class="vignette"></div>
     <div class="crest">
       <div class="glow"></div>
       <svg class="geo"><use href="#geo"/></svg>
       <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
+      <div class="mark">CREEP E-SPOR</div>
     </div>
     <div class="panel">
       <div class="kicker"><span>// CREEP E-SPOR</span><span>S2</span></div>
