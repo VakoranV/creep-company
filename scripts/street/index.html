@@ -267,8 +267,10 @@
     .a .fire { left: 560px; top: 250px; width: 130px; height: 180px; }
     .a .panel { right: 32px; }
 
-    .b .map { object-position: 58% 46%; }
+    .b .map { object-position: 54% 42%; filter: url(#duo) contrast(1.22) brightness(1.04); }
     .b .burst { left: 240px; top: -40px; }
+    .b .vignette { background: radial-gradient(ellipse at 46% 46%, transparent 52%, rgba(15,25,35,.4) 100%); }
+    .b .grain { opacity: 0.045; }
     .b .crest {
       z-index: 8;
       right: 0;
@@ -276,35 +278,46 @@
       width: 430px;
       height: 1000px;
       background:
-        linear-gradient(200deg, #1c2733 0%, #101820 38%, #07090c 100%);
+        linear-gradient(165deg, #1a1612 0%, #12161c 46%, #0b0e12 100%);
+      clip-path: polygon(34px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%, 0 34px);
+    }
+    .b .crest::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 68% 46%, rgba(168,132,72,.16), transparent 58%);
+      pointer-events: none;
     }
     .b .crest .glow { display: none; }
     .b .crest .deer {
       left: auto;
+      z-index: 1;
       right: 0;
       top: 50%;
-      width: 90%;
+      width: 88%;
       transform: translateY(-48%);
-      filter: saturate(.4) brightness(.58) sepia(.35) contrast(1.05);
+      filter: saturate(.46) brightness(.66) sepia(.22) contrast(1.08);
     }
-    .b .shadow.ry { left: 540px; top: 880px; width: 220px; }
-    .b .shadow.jt { left: 800px; top: 930px; width: 300px; }
-    .b .bounce { left: 600px; top: 860px; width: 480px; }
-    .b .reyna { height: 760px; left: 360px; top: 48px; }
-    .b .jett { height: 900px; left: 470px; top: 24px; }
-    .b .bar.one { left: 478px; width: 40px; }
+    .b .fig { filter: drop-shadow(-1px 0 0 rgba(255,70,85,.9)); }
+    .b .fig.back { filter: brightness(.92) saturate(.96) drop-shadow(-1px 0 0 rgba(255,70,85,.75)); }
+    .b .shadow.ry { left: 500px; top: 900px; width: 230px; }
+    .b .shadow.jt { left: 700px; top: 932px; width: 280px; }
+    .b .bounce { left: 520px; top: 868px; width: 440px; }
+    .b .reyna { height: 800px; left: 390px; top: 88px; }
+    .b .jett { height: 900px; left: 490px; top: 16px; }
+    .b .bar.one { left: 468px; width: 36px; }
     .b .bar.two { left: 1164px; width: 26px; z-index: 9; }
-    .b .wind { left: 1040px; top: 420px; width: 150px; height: 110px; }
-    .b .soul { left: 560px; top: 180px; width: 140px; height: 200px; }
-    .b .panel { left: 0; padding-left: 0; }
-    .b .brand, .b .name {
-      font-family: Valorant, sans-serif;
-      letter-spacing: 0.01em;
-    }
-    .b .brand { font-size: 46px; padding-left: 18px; }
-    .b .name { font-size: 28px; line-height: 1; padding-top: 0.34em; }
+    .b .wind { left: 860px; top: 400px; width: 150px; height: 110px; }
+    .b .soul { left: 520px; top: 200px; width: 140px; height: 200px; }
+    .b .panel { left: 0; width: 420px; padding: 26px 18px 16px 0; }
+    .b .brand, .b .name { font-family: Valorant, sans-serif; }
+    .b .brand { font-size: 40px; letter-spacing: 0.03em; padding-left: 18px; line-height: 0.9; white-space: nowrap; }
+    .b .rows { gap: 10px; margin-top: 20px; }
+    .b .name { font-size: 22px; letter-spacing: 0.08em; line-height: 1; padding-top: 0.32em; }
     .b .num, .b .handle { font-family: Barlow, sans-serif; }
-    .b .btn { padding-left: 0; }
+    .b .num { letter-spacing: 0.18em; }
+    .b .handle { font-size: 13px; letter-spacing: 0.07em; color: rgba(236,232,225,.6); }
+    .b .btn { min-height: 68px; padding: 6px 12px 6px 0; align-items: center; }
     .b .tr { position: relative; display: inline-block; }
     .b .tr::after {
       content: "";
