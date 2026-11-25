@@ -53,6 +53,15 @@ function icon(symbol) {
   return svg(`${plate}${symbol}`);
 }
 
+const valorantPlate = `
+  <path d="M22 6h100v100L106 122H6V22z" fill="#0F1923"/>
+  <path d="M22 6h100v100L106 122H6V22z" fill="none" stroke="#FF4655" stroke-width="4"/>
+`;
+
+function valorantIcon(symbol) {
+  return svg(`${valorantPlate}${symbol}`);
+}
+
 const icons = {
   ticket: icon(`
     <rect x="30" y="46" width="68" height="36" rx="7" fill="url(#gold)"/>
@@ -145,6 +154,18 @@ const icons = {
     <path d="M56 40V34h16v6" fill="none" stroke="url(#gold)" stroke-width="6" stroke-linecap="round"/>
     <path d="M42 48h44l-4 46H46z" fill="url(#gold)"/>
     <path d="M56 58v24M72 58v24" stroke="#14110d" stroke-width="4" stroke-linecap="round"/>
+  `),
+  x: valorantIcon(`
+    <path d="M42 42l44 44M86 42L42 86" stroke="#ECE8E1" stroke-width="10" stroke-linecap="square"/>
+  `),
+  youtube: valorantIcon(`
+    <path d="M34 48h60l8 8v24l-8 8H34l-8-8V56z" fill="#FF4655"/>
+    <path d="M56 60l22 10-22 10z" fill="#ECE8E1"/>
+  `),
+  web: valorantIcon(`
+    <circle cx="64" cy="64" r="24" fill="none" stroke="#ECE8E1" stroke-width="5"/>
+    <ellipse cx="64" cy="64" rx="10" ry="24" fill="none" stroke="#FF4655" stroke-width="4"/>
+    <path d="M40 64h48" stroke="#ECE8E1" stroke-width="4"/>
   `)
 };
 
