@@ -5,8 +5,6 @@
   <style>
     @font-face { font-family: Bungee; src: url("fonts/bungee.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131; font-display: block; }
     @font-face { font-family: Bungee; src: url("fonts/bungee-ext.woff2") format("woff2"); unicode-range: U+0100-024F; font-display: block; }
-    @font-face { font-family: Sedgwick; src: url("fonts/sedgwick.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131; font-display: block; }
-    @font-face { font-family: Sedgwick; src: url("fonts/sedgwick-ext.woff2") format("woff2"); unicode-range: U+0100-024F; font-display: block; }
     @font-face { font-family: Inter; src: url("fonts/inter-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131; font-display: block; }
     @font-face { font-family: Inter; src: url("fonts/inter.woff2") format("woff2"); unicode-range: U+0100-024F; font-display: block; }
 
@@ -20,136 +18,280 @@
       -webkit-font-smoothing: antialiased;
       text-rendering: geometricPrecision;
     }
-    .mist { position: absolute; inset: 0; }
-    .inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; padding: 64px 0 56px; }
-    .deer { width: 320px; height: auto; display: block; position: relative; z-index: 2; }
-    .tag { position: relative; margin-top: 6px; line-height: 0.92; }
-    .tag .halo, .tag .ink, .name .halo, .name .ink { display: block; }
-    .tag .halo, .name .halo { position: absolute; left: 0; top: 0; white-space: nowrap; }
-    .rows { width: max-content; margin-top: 22px; }
+    .ground, .spray { position: absolute; inset: 0; }
+    .spray { width: 100%; height: 100%; }
+    .inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 36px 48px 48px;
+    }
+    .mark { position: relative; width: 300px; }
+    .mark .ring {
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      width: 220px;
+      height: 220px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      filter: blur(10px);
+      opacity: 0.9;
+    }
+    .deer { position: relative; z-index: 2; width: 300px; height: auto; display: block; }
+    .piece { position: relative; margin-top: 26px; padding: 14px 36px 18px 28px; }
+    .stack { margin-top: 22px; display: flex; flex-direction: column; gap: 2px; }
+    .mist { position: absolute; overflow: visible; }
+    .mist.left { left: -78px; top: 18px; }
+    .mist.right { right: -86px; top: 28px; }
     .row {
       display: grid;
-      grid-template-columns: 44px 1fr;
-      column-gap: 18px;
+      grid-template-columns: 42px auto;
+      column-gap: 14px;
       align-items: center;
-      min-height: 104px;
     }
-    .icon { width: 32px; height: 32px; display: block; }
-    .name { position: relative; width: fit-content; z-index: 1; }
-    .handle { font-family: Inter, sans-serif; font-size: 16px; letter-spacing: 0.01em; color: rgba(255,255,255,.7); margin-top: 6px; }
-    .drip {
+    .icon { width: 30px; height: 30px; display: block; }
+    .handle {
+      font-family: Inter, sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      margin: -2px 0 8px 56px;
+    }
+    .spark, .arrow { position: absolute; display: block; }
+
+    .throw { position: relative; display: inline-block; font-family: Bungee, sans-serif; line-height: 0.84; letter-spacing: 0.012em; }
+    .throw .layer { display: block; white-space: nowrap; }
+    .throw .slab,
+    .throw .rim,
+    .throw .ink,
+    .throw .gloss,
+    .throw .cut {
       position: absolute;
-      width: 2px;
-      border-radius: 1px;
-      background: linear-gradient(var(--drip, #fff), transparent);
+      left: 0;
+      top: 0;
     }
+    .throw .slab { z-index: 1; }
+    .throw .rim { z-index: 2; }
+    .throw .ink { z-index: 3; }
+    .throw .face { position: relative; z-index: 4; }
+    .throw .gloss { z-index: 5; }
+    .throw .cut { z-index: 6; }
+    .hero { font-size: 104px; }
+    .sm { font-size: 52px; }
 
-    .v1 { background: linear-gradient(180deg, #141414 0%, #0a0a0a 46%, #050505 100%); }
-    .v1 .mist { background:
-      radial-gradient(ellipse 36% 28% at 50% 30%, rgba(224,179,58,.16), transparent 70%),
-      radial-gradient(ellipse 32% 28% at 18% 18%, rgba(176,38,255,.28), transparent 70%),
-      radial-gradient(ellipse 30% 26% at 84% 82%, rgba(0,229,255,.2), transparent 72%); }
-    .v1 .deer { filter: drop-shadow(0 0 22px rgba(224,179,58,.5)) drop-shadow(0 12px 20px rgba(0,0,0,.55)); }
-    .v1 .tag, .v1 .name { font-family: Bungee, sans-serif; color: #fff; }
-    .v1 .tag { font-size: 74px; letter-spacing: 0.04em; }
-    .v1 .name { font-size: 50px; letter-spacing: 0.03em; line-height: 0.9; }
-    .v1 .halo { color: #ff2bd6; filter: blur(8px); opacity: 0.7; }
-    .v1 .ink { text-shadow: -4px 0 #ff2bd6, 4px 0 #3dfff2; }
-    .v1 { --drip: #ff2bd6; }
-    .v1 .icon { color: #e0b33a; filter: drop-shadow(0 0 8px rgba(224,179,58,.7)); }
+    .vivid { background: #07070a; }
+    .vivid .ground {
+      background:
+        radial-gradient(ellipse 55% 42% at 50% 38%, rgba(255,255,255,.04), transparent 70%),
+        radial-gradient(ellipse 80% 70% at 50% 45%, #101014 0%, #07070a 72%);
+    }
+    .vivid .ring { background: radial-gradient(circle, rgba(224,179,58,.55), rgba(255,43,214,.18) 46%, transparent 70%); }
+    .vivid .deer { filter: drop-shadow(0 0 10px rgba(224,179,58,.45)); }
+    .vivid .slab { color: #4b1570; -webkit-text-stroke: 0.11em #4b1570; transform: translate(0.065em, 0.085em); }
+    .vivid .rim { color: transparent; -webkit-text-stroke: 0.2em #22e7ff; }
+    .vivid .ink { color: transparent; -webkit-text-stroke: 0.105em #0b0b0f; }
+    .vivid .face {
+      background: linear-gradient(180deg, #fff4c4 0%, #f0c94a 34%, #e0b33a 70%, #c4922a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .vivid .gloss {
+      background: linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 26%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .vivid .cut {
+      background: linear-gradient(108deg, transparent 46%, rgba(255,255,255,.45) 50%, transparent 54%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .vivid .icon { color: #e0b33a; }
+    .vivid .row:nth-child(1) .icon { color: #22e7ff; }
+    .vivid .row:nth-child(3) .icon { color: #ff4ad8; }
+    .vivid .row:nth-child(5) .icon { color: #e0b33a; }
+    .vivid .handle { color: rgba(255,255,255,.62); }
+    .vivid .spark { left: -6px; top: 6px; }
+    .vivid .arrow { right: -22px; bottom: 6px; }
 
-    .v2 { background: linear-gradient(180deg, #171614 0%, #0c0b0a 50%, #070706 100%); }
-    .v2 .mist { background:
-      radial-gradient(ellipse 34% 26% at 50% 32%, rgba(224,179,58,.2), transparent 68%),
-      radial-gradient(ellipse 28% 30% at 12% 78%, rgba(255,45,149,.26), transparent 70%),
-      radial-gradient(ellipse 30% 28% at 88% 16%, rgba(0,255,209,.22), transparent 70%); }
-    .v2 .deer { filter: drop-shadow(0 0 18px rgba(0,255,209,.4)) drop-shadow(0 0 28px rgba(224,179,58,.35)); }
-    .v2 .tag, .v2 .name { font-family: Bungee, sans-serif; color: #f6d56a; }
-    .v2 .tag { font-size: 74px; letter-spacing: 0.045em; }
-    .v2 .name { font-size: 50px; letter-spacing: 0.03em; line-height: 0.9; }
-    .v2 .halo { color: #f3d27a; filter: blur(12px); opacity: 0.6; }
-    .v2 .ink { color: #ffe7a3; text-shadow: 0 0 4px rgba(224,179,58,.8); }
-    .v2 { --drip: #f6d56a; }
-    .v2 .icon { color: #7af6ff; filter: drop-shadow(0 0 8px rgba(0,255,209,.75)); }
-    .v2 .row:nth-child(2) .icon { color: #ff4d9a; filter: drop-shadow(0 0 8px rgba(255,45,149,.75)); }
-    .v2 .row:nth-child(3) .icon { color: #e0b33a; filter: drop-shadow(0 0 8px rgba(224,179,58,.75)); }
-
-    .v3 { background: linear-gradient(165deg, #141018 0%, #0c0a10 48%, #07060a 100%); }
-    .v3 .mist { background:
-      radial-gradient(ellipse 34% 26% at 50% 30%, rgba(224,179,58,.14), transparent 70%),
-      radial-gradient(ellipse 32% 30% at 16% 76%, rgba(255,45,149,.24), transparent 70%),
-      radial-gradient(ellipse 28% 26% at 86% 18%, rgba(124,77,255,.32), transparent 70%); }
-    .v3 .deer { filter: drop-shadow(0 0 20px rgba(224,179,58,.45)) drop-shadow(0 0 26px rgba(255,74,216,.2)); }
-    .v3 .tag, .v3 .name { font-family: Sedgwick, sans-serif; color: #fff4ea; }
-    .v3 .tag { font-size: 90px; transform: rotate(-0.8deg); }
-    .v3 .name { font-size: 62px; line-height: 0.86; }
-    .v3 .halo { color: #ff4ad8; filter: blur(9px); opacity: 0.65; }
-    .v3 .ink { text-shadow: 0 0 10px rgba(255,74,216,.4); }
-    .v3 { --drip: #ff4ad8; }
-    .v3 .icon { color: #e0b33a; filter: drop-shadow(0 0 8px rgba(224,179,58,.6)); }
+    .quiet { background: #090909; }
+    .quiet .ground {
+      background: radial-gradient(ellipse 68% 58% at 50% 40%, #141414 0%, #090909 70%);
+    }
+    .quiet .ring { background: radial-gradient(circle, rgba(224,179,58,.42), transparent 68%); }
+    .quiet .deer { filter: drop-shadow(0 0 8px rgba(224,179,58,.35)); }
+    .quiet .slab { color: #1a140c; -webkit-text-stroke: 0.11em #1a140c; transform: translate(0.07em, 0.09em); }
+    .quiet .rim { color: transparent; -webkit-text-stroke: 0.175em #e0b33a; }
+    .quiet .ink { color: transparent; -webkit-text-stroke: 0.1em #070707; }
+    .quiet .face {
+      background: linear-gradient(180deg, #fff8dc 0%, #f0d36a 38%, #e0b33a 72%, #b8862a 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .quiet .gloss {
+      background: linear-gradient(180deg, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 24%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .quiet .cut {
+      background: linear-gradient(108deg, transparent 47%, rgba(255,255,255,.35) 50%, transparent 54%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .quiet .icon { color: #e0b33a; }
+    .quiet .handle { color: rgba(255,255,255,.5); }
+    .quiet .spark { left: -2px; top: 8px; }
+    .quiet .arrow { right: -18px; bottom: 8px; }
   </style>
 </head>
 <body>
-  <article class="card v1">
-    <div class="mist"></div>
+  <article class="card vivid">
+    <div class="ground"></div>
     <div class="inner">
-      <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
-      <div class="tag"><span class="halo">CREEP E-SPOR</span><span class="ink">CREEP E-SPOR<span class="drip" style="right:12px;bottom:-16px;height:18px"></span></span></div>
-      <div class="rows">
+      <div class="mark">
+        <div class="ring"></div>
+        <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
+      </div>
+      <div class="piece">
+        <svg class="mist left" width="90" height="70" viewBox="0 0 90 70" aria-hidden="true">
+          <g fill="#22e7ff">
+            <circle cx="18" cy="22" r="1.2"/><circle cx="28" cy="30" r="2.1"/><circle cx="40" cy="16" r="0.9"/>
+            <circle cx="48" cy="34" r="1.4"/><circle cx="16" cy="42" r="0.8"/><circle cx="34" cy="46" r="1.7"/>
+            <circle cx="58" cy="24" r="1"/><circle cx="22" cy="54" r="1.1"/><circle cx="50" cy="52" r="0.7"/>
+          </g>
+          <g fill="#ff4ad8">
+            <circle cx="62" cy="42" r="1.5"/><circle cx="12" cy="30" r="1"/><circle cx="44" cy="60" r="0.8"/>
+          </g>
+          <g fill="#e0b33a" opacity="0.9">
+            <circle cx="70" cy="18" r="1.2"/><circle cx="36" cy="12" r="0.7"/>
+          </g>
+        </svg>
+        <svg class="mist right" width="90" height="70" viewBox="0 0 90 70" aria-hidden="true">
+          <g fill="#22e7ff">
+            <circle cx="20" cy="20" r="1.6"/><circle cx="34" cy="32" r="0.9"/><circle cx="48" cy="16" r="2"/>
+            <circle cx="58" cy="36" r="1.1"/><circle cx="28" cy="48" r="1.4"/><circle cx="66" cy="24" r="0.8"/>
+            <circle cx="16" cy="36" r="0.7"/><circle cx="74" cy="46" r="1.3"/><circle cx="42" cy="56" r="0.9"/>
+          </g>
+          <g fill="#ff4ad8">
+            <circle cx="52" cy="48" r="1.6"/><circle cx="24" cy="14" r="0.8"/>
+          </g>
+          <g fill="#e0b33a">
+            <circle cx="70" cy="58" r="1.1"/><circle cx="12" cy="52" r="0.8"/>
+          </g>
+        </svg>
+        <svg class="spark" width="22" height="22" viewBox="0 0 28 28" aria-hidden="true">
+          <path d="M14 1.2 16.1 11.2 26.4 14 16.1 16.8 14 26.8 11.9 16.8 1.6 14 11.9 11.2 Z" fill="#22e7ff"/>
+        </svg>
+        <svg class="arrow" width="54" height="22" viewBox="0 0 62 26" aria-hidden="true">
+          <path d="M2 13 H46 M36 4.5 56 13 36 21.5" fill="none" stroke="#ff4ad8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="throw hero">
+          <span class="layer slab">CREEP E-SPOR</span>
+          <span class="layer rim">CREEP E-SPOR</span>
+          <span class="layer ink">CREEP E-SPOR</span>
+          <span class="layer face">CREEP E-SPOR</span>
+          <span class="layer gloss">CREEP E-SPOR</span>
+          <span class="layer cut">CREEP E-SPOR</span>
+        </div>
+      </div>
+      <div class="stack">
         <div class="row">
           <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
-          <div class="copy"><div class="name"><span class="halo">X</span><span class="ink">X</span></div><div class="handle">@CreepEspor</div></div>
+          <div class="throw sm">
+            <span class="layer slab">X</span><span class="layer rim">X</span><span class="layer ink">X</span>
+            <span class="layer face">X</span><span class="layer gloss">X</span><span class="layer cut">X</span>
+          </div>
         </div>
+        <div class="handle">@CreepEspor</div>
         <div class="row">
           <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-          <div class="copy"><div class="name"><span class="halo">YOUTUBE</span><span class="ink">YOUTUBE</span></div><div class="handle">youtube.com/@CreepEspor</div></div>
+          <div class="throw sm">
+            <span class="layer slab">YOUTUBE</span><span class="layer rim">YOUTUBE</span><span class="layer ink">YOUTUBE</span>
+            <span class="layer face">YOUTUBE</span><span class="layer gloss">YOUTUBE</span><span class="layer cut">YOUTUBE</span>
+          </div>
         </div>
+        <div class="handle">youtube.com/@CreepEspor</div>
         <div class="row">
           <svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg>
-          <div class="copy"><div class="name"><span class="halo">WEB SİTESİ</span><span class="ink">WEB SİTESİ</span></div><div class="handle">creepe-sports.com</div></div>
+          <div class="throw sm">
+            <span class="layer slab">WEB SİTESİ</span><span class="layer rim">WEB SİTESİ</span><span class="layer ink">WEB SİTESİ</span>
+            <span class="layer face">WEB SİTESİ</span><span class="layer gloss">WEB SİTESİ</span><span class="layer cut">WEB SİTESİ</span>
+          </div>
         </div>
+        <div class="handle">creepe-sports.com</div>
       </div>
     </div>
   </article>
-  <article class="card v2">
-    <div class="mist"></div>
+
+  <article class="card quiet">
+    <div class="ground"></div>
     <div class="inner">
-      <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
-      <div class="tag"><span class="halo">CREEP E-SPOR</span><span class="ink">CREEP E-SPOR<span class="drip" style="right:12px;bottom:-16px;height:18px"></span></span></div>
-      <div class="rows">
-        <div class="row">
-          <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
-          <div class="copy"><div class="name"><span class="halo">X</span><span class="ink">X</span></div><div class="handle">@CreepEspor</div></div>
-        </div>
-        <div class="row">
-          <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-          <div class="copy"><div class="name"><span class="halo">YOUTUBE</span><span class="ink">YOUTUBE</span></div><div class="handle">youtube.com/@CreepEspor</div></div>
-        </div>
-        <div class="row">
-          <svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg>
-          <div class="copy"><div class="name"><span class="halo">WEB SİTESİ</span><span class="ink">WEB SİTESİ</span></div><div class="handle">creepe-sports.com</div></div>
+      <div class="mark">
+        <div class="ring"></div>
+        <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
+      </div>
+      <div class="piece">
+        <svg class="mist left" width="84" height="64" viewBox="0 0 84 64" aria-hidden="true">
+          <g fill="#e0b33a">
+            <circle cx="16" cy="20" r="1.1"/><circle cx="28" cy="30" r="1.9"/><circle cx="42" cy="16" r="0.8"/>
+            <circle cx="50" cy="34" r="1.3"/><circle cx="18" cy="42" r="0.7"/><circle cx="36" cy="48" r="1.5"/>
+            <circle cx="60" cy="22" r="0.9"/><circle cx="24" cy="54" r="1"/>
+          </g>
+        </svg>
+        <svg class="mist right" width="84" height="64" viewBox="0 0 84 64" aria-hidden="true">
+          <g fill="#e0b33a">
+            <circle cx="18" cy="18" r="1.4"/><circle cx="32" cy="30" r="0.8"/><circle cx="46" cy="16" r="1.8"/>
+            <circle cx="58" cy="34" r="1"/><circle cx="26" cy="46" r="1.3"/><circle cx="64" cy="22" r="0.7"/>
+            <circle cx="70" cy="44" r="1.2"/><circle cx="40" cy="52" r="0.8"/>
+          </g>
+        </svg>
+        <svg class="spark" width="18" height="18" viewBox="0 0 28 28" aria-hidden="true">
+          <path d="M14 1.2 16.1 11.2 26.4 14 16.1 16.8 14 26.8 11.9 16.8 1.6 14 11.9 11.2 Z" fill="#e0b33a"/>
+        </svg>
+        <svg class="arrow" width="50" height="20" viewBox="0 0 62 26" aria-hidden="true">
+          <path d="M2 13 H46 M36 4.5 56 13 36 21.5" fill="none" stroke="#e0b33a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="throw hero">
+          <span class="layer slab">CREEP E-SPOR</span>
+          <span class="layer rim">CREEP E-SPOR</span>
+          <span class="layer ink">CREEP E-SPOR</span>
+          <span class="layer face">CREEP E-SPOR</span>
+          <span class="layer gloss">CREEP E-SPOR</span>
+          <span class="layer cut">CREEP E-SPOR</span>
         </div>
       </div>
-    </div>
-  </article>
-  <article class="card v3">
-    <div class="mist"></div>
-    <div class="inner">
-      <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
-      <div class="tag"><span class="halo">CREEP E-SPOR</span><span class="ink">CREEP E-SPOR<span class="drip" style="right:18px;bottom:-14px;height:16px"></span></span></div>
-      <div class="rows">
+      <div class="stack">
         <div class="row">
           <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
-          <div class="copy"><div class="name"><span class="halo">X</span><span class="ink">X</span></div><div class="handle">@CreepEspor</div></div>
+          <div class="throw sm">
+            <span class="layer slab">X</span><span class="layer rim">X</span><span class="layer ink">X</span>
+            <span class="layer face">X</span><span class="layer gloss">X</span><span class="layer cut">X</span>
+          </div>
         </div>
+        <div class="handle">@CreepEspor</div>
         <div class="row">
           <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-          <div class="copy"><div class="name"><span class="halo">YOUTUBE</span><span class="ink">YOUTUBE</span></div><div class="handle">youtube.com/@CreepEspor</div></div>
+          <div class="throw sm">
+            <span class="layer slab">YOUTUBE</span><span class="layer rim">YOUTUBE</span><span class="layer ink">YOUTUBE</span>
+            <span class="layer face">YOUTUBE</span><span class="layer gloss">YOUTUBE</span><span class="layer cut">YOUTUBE</span>
+          </div>
         </div>
+        <div class="handle">youtube.com/@CreepEspor</div>
         <div class="row">
           <svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg>
-          <div class="copy"><div class="name"><span class="halo">WEB SİTESİ</span><span class="ink">WEB SİTESİ</span></div><div class="handle">creepe-sports.com</div></div>
+          <div class="throw sm">
+            <span class="layer slab">WEB SİTESİ</span><span class="layer rim">WEB SİTESİ</span><span class="layer ink">WEB SİTESİ</span>
+            <span class="layer face">WEB SİTESİ</span><span class="layer gloss">WEB SİTESİ</span><span class="layer cut">WEB SİTESİ</span>
+          </div>
         </div>
+        <div class="handle">creepe-sports.com</div>
       </div>
     </div>
   </article>
