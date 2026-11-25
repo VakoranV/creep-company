@@ -2,6 +2,13 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8" />
+  <!--
+    Fan poster. Portraits and map are Riot media via valorant-api.com, not rehosted here.
+    Jett https://media.valorant-api.com/agents/add6443a-41bd-e414-f6ad-e58d267f4e95/fullportrait.png
+    Reyna https://media.valorant-api.com/agents/a3bfb853-43b2-7238-a4f1-ad90e9e46bcc/fullportrait.png
+    Phoenix https://media.valorant-api.com/agents/eb93336a-449b-9c1b-0a54-a891f7921d69/fullportrait.png
+    Abyss https://media.valorant-api.com/maps/224b0a95-48b9-f703-1bd8-67aca101a61f/splash.png
+  -->
   <style>
     @font-face { font-family: Bebas; src: url("fonts/bebas.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131; font-display: block; }
     @font-face { font-family: Bebas; src: url("fonts/bebas-ext.woff2") format("woff2"); unicode-range: U+0100-024F; font-display: block; }
@@ -20,35 +27,66 @@
       -webkit-font-smoothing: antialiased;
       text-rendering: geometricPrecision;
     }
+    .map {
+      position: absolute;
+      left: -6%;
+      top: -8%;
+      width: 112%;
+      height: 116%;
+      object-fit: cover;
+      z-index: 0;
+      filter: blur(8px) saturate(.62) contrast(1.08) brightness(.8);
+      opacity: .58;
+    }
+    .wash {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        radial-gradient(ellipse at 58% 46%, rgba(15,25,35,0) 0%, rgba(15,25,35,.38) 58%, rgba(15,25,35,.78) 100%),
+        linear-gradient(90deg, rgba(15,25,35,.5) 0%, rgba(15,25,35,.08) 36%, rgba(15,25,35,.1) 64%, rgba(15,25,35,.62) 100%),
+        linear-gradient(180deg, rgba(15,25,35,.45), transparent 22%, transparent 78%, rgba(15,25,35,.55));
+      pointer-events: none;
+    }
     .grid {
       position: absolute;
       inset: 0;
-      z-index: 0;
+      z-index: 1;
       background:
-        repeating-linear-gradient(90deg, transparent 0 79px, rgba(236,232,225,.055) 79px 80px),
-        repeating-linear-gradient(0deg, transparent 0 79px, rgba(236,232,225,.045) 79px 80px);
+        repeating-linear-gradient(90deg, transparent 0 79px, rgba(236,232,225,.05) 79px 80px),
+        repeating-linear-gradient(0deg, transparent 0 79px, rgba(236,232,225,.04) 79px 80px);
+      pointer-events: none;
     }
-    .field { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+    .smoke {
+      position: absolute;
+      z-index: 2;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,70,85,.42) 0%, rgba(255,70,85,.12) 42%, transparent 70%);
+      filter: blur(6px);
+      pointer-events: none;
+    }
+    .agent {
+      position: absolute;
+      z-index: 3;
+      height: auto;
+      pointer-events: none;
+      filter: saturate(.92) contrast(1.05) drop-shadow(0 0 18px rgba(255,70,85,.28)) drop-shadow(0 16px 28px rgba(0,0,0,.45));
+    }
+    .agent.back {
+      z-index: 2;
+      filter: saturate(.8) contrast(1.02) brightness(.9) drop-shadow(0 0 22px rgba(15,25,35,.8));
+    }
     .bar {
       position: absolute;
       top: -80px;
       bottom: -80px;
       background: #FF4655;
       transform: skewX(-8deg);
-      z-index: 2;
-    }
-    .speed { position: absolute; z-index: 2; pointer-events: none; }
-    .speed i {
-      position: absolute;
-      display: block;
-      height: 1px;
-      background: #ECE8E1;
-      transform: rotate(-16deg);
-      transform-origin: left center;
+      z-index: 4;
     }
     .deer {
       position: absolute;
-      z-index: 4;
+      z-index: 5;
       top: 50%;
       transform: translateY(-50%);
       display: block;
@@ -56,14 +94,14 @@
     }
     .meta {
       position: absolute;
-      z-index: 6;
+      z-index: 7;
       font-family: Oswald, sans-serif;
       font-size: 13px;
       font-weight: 500;
       letter-spacing: 0.22em;
-      color: rgba(236,232,225,.72);
+      color: rgba(236,232,225,.78);
     }
-    .frame { position: absolute; inset: 22px; border: 1px solid rgba(236,232,225,.2); z-index: 6; pointer-events: none; }
+    .frame { position: absolute; inset: 22px; border: 1px solid rgba(236,232,225,.2); z-index: 7; pointer-events: none; }
     .frame b { position: absolute; width: 18px; height: 18px; border: 2px solid #FF4655; }
     .frame .tl { top: -2px; left: -2px; border-width: 2px 0 0 2px; }
     .frame .tr { top: -2px; right: -2px; border-width: 2px 2px 0 0; }
@@ -71,7 +109,7 @@
     .frame .br { bottom: -2px; right: -2px; border-width: 0 2px 2px 0; }
     .ruler {
       position: absolute;
-      z-index: 6;
+      z-index: 7;
       top: 14px;
       left: 36px;
       right: 36px;
@@ -80,7 +118,7 @@
     }
     .panel {
       position: absolute;
-      z-index: 5;
+      z-index: 6;
       top: 50%;
       width: 524px;
       padding: 26px 26px 22px;
@@ -152,21 +190,27 @@
       letter-spacing: 0.03em;
       color: rgba(236,232,225,.6);
     }
-    .grain { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 7; opacity: 0.16; mix-blend-mode: overlay; pointer-events: none; }
+    .grain { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 8; opacity: 0.12; mix-blend-mode: overlay; pointer-events: none; }
 
-    .a .bar.thick { left: 228px; width: 86px; }
-    .a .bar.mid { left: 164px; width: 20px; }
-    .a .bar.thin { left: 138px; width: 6px; }
-    .a .speed { left: 118px; top: 120px; }
-    .a .deer { left: 196px; width: 468px; height: 709px; }
-    .a .panel { right: 64px; }
+    .a .map { object-position: 42% 68%; }
+    .a .phoenix { height: 1000px; left: 630px; top: 48px; clip-path: inset(0 0 73.5% 0); }
+    .a .jett { height: 1120px; left: 70px; top: -48px; z-index: 3; }
+    .a .smoke { width: 520px; height: 640px; left: 520px; top: 180px; }
+    .a .bar.thin { left: 600px; width: 6px; }
+    .a .bar.mid { left: 668px; width: 16px; }
+    .a .bar.thick { left: 748px; width: 36px; }
+    .a .deer { left: 168px; width: 430px; height: 652px; }
+    .a .panel { right: 56px; }
 
-    .b .bar.thick { left: 1128px; width: 78px; }
-    .b .bar.mid { left: 1236px; width: 16px; }
-    .b .bar.thin { left: 1272px; width: 5px; }
-    .b .speed { left: 1088px; top: 160px; }
-    .b .panel { left: 118px; }
-    .b .deer { right: 48px; left: auto; width: 430px; height: auto; }
+    .b .map { object-position: 70% 40%; opacity: .36; }
+    .b .reyna { height: 1020px; left: -150px; top: 18px; }
+    .b .jett { height: 1280px; left: 210px; top: -40px; z-index: 3; }
+    .b .smoke { width: 620px; height: 720px; left: 640px; top: 160px; }
+    .b .bar.thin { left: 860px; width: 6px; }
+    .b .bar.mid { left: 940px; width: 16px; }
+    .b .bar.thick { left: 1024px; width: 52px; }
+    .b .panel { left: 72px; }
+    .b .deer { right: 36px; left: auto; width: 400px; height: auto; }
   </style>
 </head>
 <body>
@@ -182,105 +226,15 @@
   </svg>
 
   <article class="card a">
+    <img class="map" src="/tmp/valorant/abyss.png" alt="" />
+    <div class="wash"></div>
     <div class="grid"></div>
-    <svg class="field" viewBox="0 0 1600 1000" fill="none">
-      <g stroke="rgba(236,232,225,.34)" stroke-width="1.25">
-        <path d="M688 168 H960 L980 188 V832 L960 852 H708 L688 832 V188 Z"/>
-        <path d="M688 188 H960"/>
-        <path d="M720 168 V852"/>
-        <path d="M760 208 V812"/>
-        <path d="M840 208 V812"/>
-        <path d="M720 280 H960"/>
-        <path d="M720 480 H960"/>
-        <path d="M720 680 H960"/>
-        <path d="M720 208 H900 V280"/>
-        <path d="M780 680 H960 V792 H820 L780 752 Z"/>
-        <rect x="786" y="224" width="36" height="20"/>
-        <rect x="868" y="724" width="34" height="18"/>
-        <rect x="800" y="452" width="26" height="16"/>
-      </g>
-      <g stroke="rgba(236,232,225,.22)" stroke-width="1.25">
-        <path d="M1060 118 H1480 V268 H1220 L1060 208 Z"/>
-        <path d="M1220 118 V268"/>
-        <path d="M1060 188 H1220"/>
-        <rect x="1324" y="156" width="42" height="22"/>
-        <path d="M900 168 H1060"/>
-        <path d="M960 792 H1060"/>
-      </g>
-      <g stroke="rgba(236,232,225,.28)" stroke-width="1.15">
-        <path d="M56 188 V800"/>
-        <path d="M96 228 V760"/>
-        <path d="M56 268 H96"/>
-        <path d="M56 428 H96"/>
-        <path d="M56 588 H96"/>
-        <path d="M56 748 H88"/>
-      </g>
-      <g stroke="rgba(236,232,225,.2)" stroke-width="1">
-        <circle cx="840" cy="480" r="72"/>
-        <circle cx="840" cy="480" r="124"/>
-        <path d="M840 344 V368 M840 592 V616 M716 480 H740 M940 480 H964"/>
-      </g>
-      <g stroke="#FF4655" stroke-width="1.5" stroke-dasharray="3 6" stroke-linecap="round" opacity=".8">
-        <path d="M752 230 C 790 340, 860 390, 900 760"/>
-      </g>
-      <g fill="#FF4655">
-        <polygon points="778,300 790,306 778,312" opacity=".8"/>
-        <polygon points="812,372 824,378 812,384" opacity=".65"/>
-        <polygon points="834,418 846,424 834,430" opacity=".55"/>
-      </g>
-      <path d="M748 356 L912 292" stroke="#FF4655" stroke-width="3" opacity=".55"/>
-      <path d="M756 370 L920 306" stroke="#FF4655" stroke-width="1" opacity=".4"/>
-      <circle cx="912" cy="292" r="3.5" fill="#FF4655"/>
-      <ellipse cx="806" cy="236" rx="52" ry="34" fill="rgba(255,70,85,.09)" stroke="rgba(236,232,225,.32)" stroke-dasharray="2 4"/>
-      <g stroke="#FF4655" stroke-width="1.5">
-        <circle cx="752" cy="214" r="13"/>
-        <circle cx="1136" cy="168" r="13"/>
-      </g>
-      <g font-family="Oswald, sans-serif" font-size="14" fill="#ECE8E1" text-anchor="middle">
-        <text x="752" y="219">A</text>
-        <text x="1136" y="173">B</text>
-      </g>
-      <g font-family="Oswald, sans-serif" font-size="11" letter-spacing="2.4" fill="rgba(236,232,225,.62)">
-        <text x="772" y="218">SITE</text>
-        <text x="1156" y="172">SITE</text>
-      </g>
-      <g stroke="#FF4655" fill="none" stroke-width="1.5" transform="translate(904 748)">
-        <path d="M0 -22 L9 -6 L9 12 L0 24 L-9 12 L-9 -6 Z"/>
-        <path d="M0 -12 L5 -2 L5 8 L0 14 L-5 8 L-5 -2 Z"/>
-        <path d="M-16 0 L-9 5 L-16 10"/>
-        <path d="M16 0 L9 5 L16 10"/>
-        <circle r="3.2"/>
-      </g>
-      <g font-family="Oswald, sans-serif" font-size="12" letter-spacing="3" fill="#FF4655">
-        <text x="708" y="146">// HARİTA</text>
-      </g>
-      <g font-family="Oswald, sans-serif" font-size="12" letter-spacing="2.6" fill="rgba(236,232,225,.7)">
-        <text x="1060" y="778">RAUNT</text>
-        <text x="1408" y="778">1:35</text>
-      </g>
-      <text x="1168" y="782" font-family="Bebas, sans-serif" font-size="22" fill="#FF4655">02</text>
-      <path d="M1060 808 H1480" stroke="rgba(236,232,225,.28)" stroke-width="2"/>
-      <path d="M1060 808 H1336" stroke="#FF4655" stroke-width="2"/>
-      <path d="M1336 802 V814" stroke="#ECE8E1" stroke-width="1.5"/>
-      <g stroke="#ECE8E1" stroke-width="1.4" opacity=".7">
-        <circle cx="840" cy="480" r="18"/>
-        <circle cx="840" cy="480" r="2.5" fill="#ECE8E1" stroke="none"/>
-        <path d="M840 448 V462 M840 498 V512 M808 480 H822 M858 480 H872"/>
-      </g>
-      <g stroke="#FF4655" stroke-width="1.6">
-        <path d="M688 168 H708 M960 168 H980 M688 852 H708 M940 852 H980"/>
-        <path d="M688 168 V188 M980 168 V188 M688 832 V852 M980 832 V852"/>
-      </g>
-    </svg>
-    <div class="bar thick"></div>
-    <div class="bar mid"></div>
+    <div class="smoke"></div>
+    <img class="agent back phoenix" src="/tmp/valorant/phoenix.png" alt="" />
+    <img class="agent jett" src="/tmp/valorant/jett.png" alt="" />
     <div class="bar thin"></div>
-    <div class="speed">
-      <i style="width:110px;top:0;opacity:.45"></i>
-      <i style="width:64px;top:14px;opacity:.28"></i>
-      <i style="width:140px;top:560px;opacity:.35"></i>
-      <i style="width:48px;top:578px;opacity:.22"></i>
-    </div>
+    <div class="bar mid"></div>
+    <div class="bar thick"></div>
     <svg class="deer" viewBox="0 0 1357 2056" aria-hidden="true">
       <image href="../../assets/brand/creep-deer.png" width="1357" height="2056" filter="url(#cream)"/>
     </svg>
@@ -314,97 +268,15 @@
   </article>
 
   <article class="card b">
+    <img class="map" src="/tmp/valorant/abyss.png" alt="" />
+    <div class="wash"></div>
     <div class="grid"></div>
-    <svg class="field" viewBox="0 0 1600 1000" fill="none">
-      <g stroke="rgba(236,232,225,.34)" stroke-width="1.25">
-        <path d="M690 168 H1004 L1024 188 V832 L1004 852 H710 L690 832 V188 Z"/>
-        <path d="M690 188 H1004"/>
-        <path d="M730 168 V852"/>
-        <path d="M800 208 V812"/>
-        <path d="M910 208 V812"/>
-        <path d="M730 280 H1004"/>
-        <path d="M730 480 H1004"/>
-        <path d="M730 680 H1004"/>
-        <path d="M800 208 H960 V280"/>
-        <path d="M760 680 H1004 V800 H860 L800 760 Z"/>
-        <rect x="908" y="214" width="36" height="16"/>
-        <rect x="900" y="724" width="36" height="18"/>
-        <rect x="840" y="450" width="28" height="16"/>
-      </g>
-      <g stroke="rgba(236,232,225,.22)" stroke-width="1.25">
-        <path d="M150 118 H600 V268 H300 L150 208 Z"/>
-        <path d="M300 118 V268"/>
-        <path d="M150 188 H300"/>
-        <rect x="430" y="156" width="42" height="22"/>
-        <path d="M600 168 H800"/>
-        <path d="M600 792 H760"/>
-      </g>
-      <g stroke="rgba(236,232,225,.2)" stroke-width="1">
-        <circle cx="860" cy="480" r="72"/>
-        <circle cx="860" cy="480" r="118"/>
-        <path d="M860 350 V374 M860 586 V610 M730 480 H756 M964 480 H990"/>
-      </g>
-      <g stroke="#FF4655" stroke-width="1.5" stroke-dasharray="3 6" stroke-linecap="round" opacity=".8">
-        <path d="M250 210 C 420 300, 640 360, 960 760"/>
-      </g>
-      <g fill="#FF4655">
-        <polygon points="360,286 372,292 360,298" opacity=".75"/>
-        <polygon points="520,360 532,366 520,372" opacity=".6"/>
-        <polygon points="760,470 772,476 760,482" opacity=".55"/>
-      </g>
-      <path d="M820 360 L990 292" stroke="#FF4655" stroke-width="4" opacity=".5"/>
-      <path d="M828 376 L998 308" stroke="#FF4655" stroke-width="1.25" opacity=".4"/>
-      <circle cx="990" cy="292" r="3.5" fill="#FF4655"/>
-      <ellipse cx="952" cy="228" rx="46" ry="30" fill="rgba(255,70,85,.09)" stroke="rgba(236,232,225,.32)" stroke-dasharray="2 4"/>
-      <g stroke="#FF4655" stroke-width="1.5">
-        <circle cx="214" cy="168" r="13"/>
-        <circle cx="824" cy="232" r="13"/>
-      </g>
-      <g font-family="Oswald, sans-serif" font-size="14" fill="#ECE8E1" text-anchor="middle">
-        <text x="214" y="173">A</text>
-        <text x="824" y="237">B</text>
-      </g>
-      <g font-family="Oswald, sans-serif" font-size="11" letter-spacing="2.4" fill="rgba(236,232,225,.62)">
-        <text x="234" y="172">SITE</text>
-        <text x="844" y="236">SITE</text>
-      </g>
-      <g stroke="#FF4655" fill="none" stroke-width="1.5" transform="translate(940 754)">
-        <path d="M0 -22 L9 -6 L9 12 L0 24 L-9 12 L-9 -6 Z"/>
-        <path d="M0 -12 L5 -2 L5 8 L0 14 L-5 8 L-5 -2 Z"/>
-        <path d="M-16 0 L-9 5 L-16 10"/>
-        <path d="M16 0 L9 5 L16 10"/>
-        <circle r="3.2"/>
-      </g>
-      <g font-family="Oswald, sans-serif" font-size="12" letter-spacing="3" fill="#FF4655">
-        <text x="710" y="146">// HARİTA</text>
-      </g>
-      <g font-family="Oswald, sans-serif" font-size="12" letter-spacing="2.6" fill="rgba(236,232,225,.7)">
-        <text x="150" y="778">RAUNT</text>
-        <text x="498" y="778">1:35</text>
-      </g>
-      <text x="258" y="782" font-family="Bebas, sans-serif" font-size="22" fill="#FF4655">02</text>
-      <path d="M150 808 H560" stroke="rgba(236,232,225,.28)" stroke-width="2"/>
-      <path d="M150 808 H412" stroke="#FF4655" stroke-width="2"/>
-      <path d="M412 802 V814" stroke="#ECE8E1" stroke-width="1.5"/>
-      <g stroke="#ECE8E1" stroke-width="1.4" opacity=".7">
-        <circle cx="860" cy="480" r="18"/>
-        <circle cx="860" cy="480" r="2.5" fill="#ECE8E1" stroke="none"/>
-        <path d="M860 448 V462 M860 498 V512 M828 480 H842 M878 480 H892"/>
-      </g>
-      <g stroke="#FF4655" stroke-width="1.6">
-        <path d="M690 168 H710 M984 168 H1024 M690 852 H710 M984 852 H1024"/>
-        <path d="M690 168 V188 M1024 168 V188 M690 832 V852 M1024 832 V852"/>
-      </g>
-    </svg>
-    <div class="bar thick"></div>
-    <div class="bar mid"></div>
+    <div class="smoke"></div>
+    <img class="agent back reyna" src="/tmp/valorant/reyna.png" alt="" />
+    <img class="agent jett" src="/tmp/valorant/jett.png" alt="" />
     <div class="bar thin"></div>
-    <div class="speed">
-      <i style="width:96px;top:40px;opacity:.4"></i>
-      <i style="width:52px;top:56px;opacity:.22"></i>
-      <i style="width:120px;top:520px;opacity:.32"></i>
-      <i style="width:40px;top:536px;opacity:.2"></i>
-    </div>
+    <div class="bar mid"></div>
+    <div class="bar thick"></div>
     <div class="panel">
       <div class="kicker"><span>// CREEP E-SPOR</span><span>S2</span></div>
       <div class="brand">CREEP E-SPOR</div>
