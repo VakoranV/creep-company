@@ -663,6 +663,9 @@ async function main() {
       throw new Error("sarı çizgi veya ayraç");
     }
     if (!blob.includes("creepe-sports.com") || !blob.includes("@CreepEspor")) throw new Error("kısa metin");
+    for (const name of ["creep_web", "creep_x", "creep_youtube"]) {
+      if (!blob.includes(name)) throw new Error(name);
+    }
     if (payload.files.length !== 3) throw new Error("üç afiş");
     if (!flagHas(payload.flags, MessageFlags.IsComponentsV2)) throw new Error("v2");
     if (payload.allowedMentions.parse.length) throw new Error("mention");

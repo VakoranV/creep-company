@@ -71,9 +71,9 @@ function linkPanelPayload(kind, guild) {
 }
 
 const MEDIA = [
-  { banner: "mediaWeb", line: "creepe-sports.com", label: "Siteyi aç", icon: "info", kind: "site" },
-  { banner: "mediaX", line: "@CreepEspor", label: "Hesabı aç", kind: "x" },
-  { banner: "mediaYoutube", line: "@CreepEspor", label: "Kanala git", icon: "screen", kind: "youtube" }
+  { banner: "mediaWeb", line: "creepe-sports.com", label: "Siteyi aç", icon: "web", kind: "site" },
+  { banner: "mediaX", line: "@CreepEspor", label: "Hesabı aç", icon: "x", kind: "x" },
+  { banner: "mediaYoutube", line: "@CreepEspor", label: "Kanala git", icon: "youtube", kind: "youtube" }
 ];
 
 function mediaPanelPayload() {
