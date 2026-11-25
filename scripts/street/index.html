@@ -315,6 +315,107 @@
       clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
     }
     .b .btn::before { display: none; }
+    .b .btn:nth-child(1) { clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 14px, 100% 100%, 0 100%); }
+    .b .btn:nth-child(2) { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 20px) 100%, 0 100%); }
+    .b .btn:nth-child(3) { clip-path: polygon(0 0, 100% 0, 100% 100%, 18px 100%, 0 calc(100% - 14px)); }
+    .b .btn.hot {
+      background: linear-gradient(90deg, rgba(255,70,85,.34), rgba(15,25,35,.78) 46%);
+    }
+    .b .btn.hot::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #FF4655;
+    }
+    .b .bar { display: none; }
+    .b .slash {
+      position: absolute;
+      z-index: 3;
+      top: -30px;
+      width: 96px;
+      height: 1100px;
+      pointer-events: none;
+    }
+    .b .slash span {
+      position: absolute;
+      display: block;
+      background: #FF4655;
+      transform: skewX(-16deg);
+      box-shadow: 0 0 16px rgba(255,70,85,.22);
+    }
+    .b .slash.l { left: 438px; }
+    .b .slash.r { left: 1016px; }
+    .b .slash span:nth-child(1) { top: 20px; left: 22px; width: 32px; height: 250px; }
+    .b .slash span:nth-child(2) { top: 310px; left: 54px; width: 14px; height: 170px; background: #ff7380; }
+    .b .slash span:nth-child(3) { top: 520px; left: 6px; width: 28px; height: 360px; }
+    .b .slash span:nth-child(4) { top: 160px; left: 70px; width: 7px; height: 460px; opacity: .5; }
+    .b .slash.r span:nth-child(1) { height: 210px; }
+    .b .slash.r span:nth-child(2) { top: 270px; height: 150px; }
+    .b .slash.r span:nth-child(3) { top: 470px; height: 390px; }
+    .b .wash {
+      background:
+        radial-gradient(ellipse at 90% 6%, rgba(8,12,18,.7), transparent 34%),
+        radial-gradient(ellipse at 36% 46%, rgba(255,70,85,.26), transparent 48%),
+        radial-gradient(ellipse at 50% 46%, rgba(15,25,35,0) 40%, rgba(15,25,35,.4) 100%),
+        linear-gradient(180deg, transparent 0 74%, rgba(15,25,35,.5));
+    }
+    .b .panel {
+      clip-path: polygon(0 20px, 22px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%);
+    }
+    .b .knives { left: 990px; top: 150px; width: 200px; height: 168px; }
+    .b .soul { left: 455px; top: 250px; width: 150px; height: 220px; }
+    .b .motes { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 11; pointer-events: none; }
+    .b .tag {
+      position: absolute;
+      z-index: 11;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px 6px 9px;
+      background: rgba(15,25,35,.8);
+      color: #ECE8E1;
+      font-family: Valorant, sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.14em;
+      line-height: 1;
+      clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px);
+    }
+    .b .tag i {
+      width: 6px;
+      height: 6px;
+      background: #FF4655;
+      transform: rotate(45deg);
+      flex: none;
+    }
+    .b .tag.ry { left: 492px; top: 548px; }
+    .b .tag.jt { left: 1088px; top: 392px; }
+    .b .score {
+      position: absolute;
+      z-index: 11;
+      left: 730px;
+      bottom: 42px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px 6px;
+      background: rgba(15,25,35,.78);
+      clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+      font-family: Barlow, sans-serif;
+      font-size: 16px;
+      letter-spacing: 0.12em;
+      color: #ECE8E1;
+    }
+    .b .score .dim { color: rgba(236,232,225,.5); }
+    .b .score em {
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 5px 0 5px 7px;
+      border-color: transparent transparent transparent #FF4655;
+    }
     .b .tr { position: relative; display: inline-block; }
     .b .tr::after {
       content: "";
@@ -420,30 +521,29 @@
     <div class="burst"></div>
     <div class="bar one"></div>
     <div class="bar two"></div>
+    <div class="slash l" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="slash r" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
     <div class="bounce"></div>
     <div class="shadow ry"></div>
     <div class="fig back reyna"><img src="/tmp/valorant/reyna.png" alt="" /></div>
-    <svg class="fx soul" viewBox="0 0 180 220" fill="none">
-      <circle cx="70" cy="120" r="26" fill="#b44bff" opacity=".22"/>
-      <circle cx="70" cy="120" r="11" fill="#f0d0ff" opacity=".9"/>
-      <circle cx="70" cy="120" r="20" stroke="#d07bff" stroke-width="1.4"/>
-      <circle cx="70" cy="120" r="32" stroke="#9b4dff" stroke-width="1" opacity=".45"/>
-      <path d="M70 88 C 90 60, 80 40, 108 22" stroke="#e7b6ff" stroke-width="1.2" opacity=".7"/>
-      <path d="M48 140 C 30 170, 40 190, 24 206" stroke="#c44bff" stroke-width="1.3" opacity=".6"/>
-      <circle cx="112" cy="20" r="1.8" fill="#f0d0ff"/>
-      <circle cx="22" cy="200" r="1.5" fill="#c44bff"/>
-      <circle cx="100" cy="70" r="1.3" fill="#e7b6ff" opacity=".8"/>
+    <svg class="fx soul" viewBox="0 0 160 240" fill="none">
+      <circle cx="72" cy="108" r="30" fill="#7a2bff" opacity=".3"/>
+      <circle cx="72" cy="108" r="11" fill="#f4e4ff" opacity=".95"/>
+      <circle cx="72" cy="108" r="20" stroke="#d7a6ff" stroke-width="1.6"/>
+      <polygon points="72,62 80,94 72,86 64,94" fill="#ead4ff"/>
+      <polygon points="118,156 126,188 118,178 110,188" fill="#c084ff" opacity=".75"/>
+      <polygon points="34,148 42,180 34,170 26,180" fill="#c084ff" opacity=".6"/>
+      <polygon points="96,40 101,58 96,52 91,58" fill="#f4e4ff" opacity=".85"/>
     </svg>
     <div class="shadow jt"></div>
     <div class="fig jett"><img src="/tmp/valorant/jett.png" alt="" /></div>
-    <svg class="fx front wind" viewBox="0 0 220 160" fill="none">
-      <path d="M12 100 C 60 30, 110 130, 208 46" stroke="rgba(130,235,255,.75)" stroke-width="1.6"/>
-      <path d="M8 128 C 70 60, 120 140, 210 84" stroke="rgba(236,232,225,.38)" stroke-width="1.1"/>
-      <path d="M36 70 C 80 24, 130 80, 190 22" stroke="#FF4655" stroke-opacity=".5" stroke-width="1.2"/>
-      <path d="M110 16 A 40 40 0 1 1 108 96" stroke="rgba(130,235,255,.35)" stroke-width="1"/>
-      <polygon points="172,28 188,58 178,60" fill="#ECE8E1" opacity=".85"/>
-      <polygon points="194,12 210,44 198,46" fill="#ECE8E1" opacity=".55"/>
-      <polygon points="150,50 162,76 154,77" fill="rgba(130,235,255,.8)"/>
+    <svg class="fx front knives" viewBox="0 0 240 200" fill="none">
+      <polygon points="46,168 58,28 70,168 58,152" fill="#ECE8E1" opacity=".92"/>
+      <polygon points="98,176 114,18 128,176 114,158" fill="#ECE8E1" opacity=".78"/>
+      <polygon points="156,150 170,46 184,150 170,136" fill="#9eebf5" opacity=".88"/>
+      <path d="M18 78 H78" stroke="rgba(158,235,245,.75)" stroke-width="1.5"/>
+      <path d="M24 108 H96" stroke="rgba(236,232,225,.4)" stroke-width="1.2"/>
+      <path d="M140 36 H206" stroke="#FF4655" stroke-opacity=".6" stroke-width="1.4"/>
     </svg>
     <div class="floor"></div>
     <div class="mist"></div>
@@ -452,10 +552,24 @@
       <div class="glow"></div>
       <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
     </div>
+    <div class="tag ry"><i></i>REYNA</div>
+    <div class="tag jt"><i></i>JETT</div>
+    <div class="score"><span>12</span><em></em><span class="dim">9</span></div>
+    <svg class="motes" viewBox="0 0 1600 1000" aria-hidden="true">
+      <circle cx="640" cy="160" r="1.5" fill="#ECE8E1" opacity=".8"/>
+      <circle cx="860" cy="120" r="1.2" fill="#FF4655" opacity=".85"/>
+      <circle cx="760" cy="480" r="1.6" fill="#ECE8E1" opacity=".45"/>
+      <circle cx="1120" cy="620" r="1.3" fill="#c9a36a" opacity=".75"/>
+      <circle cx="520" cy="780" r="1.3" fill="#d7a6ff" opacity=".8"/>
+      <circle cx="990" cy="840" r="1.5" fill="#ECE8E1" opacity=".55"/>
+      <circle cx="1188" cy="390" r="1.1" fill="#FF4655" opacity=".65"/>
+      <circle cx="700" cy="280" r="1.1" fill="#9eebf5" opacity=".8"/>
+      <circle cx="1040" cy="210" r="1.4" fill="#ECE8E1" opacity=".4"/>
+    </svg>
     <div class="panel">
       <div class="brand">CREEP E-SPOR</div>
       <div class="rows">
-        <div class="btn">
+        <div class="btn hot">
           <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></div>
           <div><div class="name">X</div><div class="handle">@CreepEspor</div></div>
         </div>
