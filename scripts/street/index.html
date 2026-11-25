@@ -34,48 +34,32 @@
       height: 112%;
       object-fit: cover;
       z-index: 0;
-      filter: blur(2px) saturate(.9) contrast(1.14) brightness(.76);
-      opacity: .88;
+      filter: saturate(.88) contrast(1.06) brightness(.84);
+      opacity: .92;
     }
     .wash {
       position: absolute;
       inset: 0;
       z-index: 1;
       background:
-        radial-gradient(ellipse at 50% 40%, rgba(15,25,35,0) 0%, rgba(15,25,35,.12) 36%, rgba(8,10,14,.82) 100%),
-        linear-gradient(180deg, rgba(8,10,14,.4), transparent 14% 70%, rgba(15,25,35,.78));
-      pointer-events: none;
-    }
-    .grade {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      background: linear-gradient(115deg, rgba(255,70,85,.14), transparent 36% 70%, rgba(15,25,35,.18));
-      mix-blend-mode: soft-light;
-      pointer-events: none;
-    }
-    .grid {
-      position: absolute;
-      inset: 0;
-      z-index: 2;
-      background:
-        repeating-linear-gradient(90deg, transparent 0 79px, rgba(236,232,225,.045) 79px 80px),
-        repeating-linear-gradient(0deg, transparent 0 79px, rgba(236,232,225,.035) 79px 80px);
+        radial-gradient(ellipse at 50% 42%, rgba(15,25,35,.04) 0%, rgba(15,25,35,.28) 52%, rgba(6,8,12,.74) 100%),
+        linear-gradient(180deg, rgba(8,10,14,.22), transparent 16% 68%, rgba(15,25,35,.62)),
+        linear-gradient(120deg, rgba(255,70,85,.07), transparent 46%);
       pointer-events: none;
     }
     .burst {
       position: absolute;
       z-index: 3;
-      width: 980px;
-      height: 980px;
+      width: 1100px;
+      height: 860px;
       background:
-        radial-gradient(circle at 48% 42%, rgba(255,70,85,.72), transparent 26%),
-        conic-gradient(from 210deg at 48% 42%,
-          transparent 0 9deg, rgba(255,70,85,.55) 9deg 12deg,
-          transparent 12deg 24deg, rgba(255,70,85,.32) 24deg 27deg,
-          transparent 27deg 42deg, rgba(255,70,85,.48) 42deg 47deg,
-          transparent 47deg 360deg);
-      filter: blur(3px);
+        radial-gradient(circle at 50% 48%, rgba(255,70,85,.22), transparent 40%),
+        conic-gradient(from 198deg at 50% 48%,
+          transparent 0 16deg, rgba(255,70,85,.2) 16deg 30deg,
+          transparent 30deg 52deg, rgba(255,70,85,.12) 52deg 64deg,
+          transparent 64deg 360deg);
+      filter: blur(22px);
+      opacity: .8;
       mix-blend-mode: screen;
       pointer-events: none;
     }
@@ -113,10 +97,6 @@
     .fig {
       position: absolute;
       z-index: 6;
-      filter:
-        drop-shadow(-2px 0 1.5px rgba(255,70,85,.85))
-        drop-shadow(2px 0 1.5px rgba(80,225,255,.7))
-        drop-shadow(0 0 18px rgba(255,70,85,.28));
     }
     .fig img {
       display: block;
@@ -127,10 +107,7 @@
     }
     .fig.back {
       z-index: 4;
-      filter:
-        brightness(.62) saturate(.78)
-        drop-shadow(-2px 0 1.2px rgba(255,70,85,.6))
-        drop-shadow(2px 0 1.2px rgba(80,225,255,.4));
+      filter: brightness(.78) saturate(.9);
     }
     .fig.back img {
       -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 80%, transparent 100%);
@@ -161,7 +138,7 @@
       position: absolute;
       inset: 0;
       z-index: 8;
-      background: radial-gradient(ellipse at 50% 42%, transparent 36%, rgba(5,8,12,.62) 100%);
+      background: radial-gradient(ellipse at 50% 44%, transparent 46%, rgba(5,8,12,.5) 100%);
       pointer-events: none;
     }
     .crest {
@@ -377,8 +354,6 @@
   <article class="card a">
     <img class="map" src="/tmp/valorant/abyss.png" alt="" />
     <div class="wash"></div>
-    <div class="grade"></div>
-    <div class="grid"></div>
     <div class="burst"></div>
     <div class="bar thin"></div>
     <div class="bar mid"></div>
@@ -452,8 +427,6 @@
   <article class="card b">
     <img class="map" src="/tmp/valorant/abyss.png" alt="" />
     <div class="wash"></div>
-    <div class="grade"></div>
-    <div class="grid"></div>
     <div class="burst"></div>
     <div class="bar thin"></div>
     <div class="bar mid"></div>
