@@ -10,6 +10,7 @@ const FILES = {
   site: "banner-site.png",
   youtube: "banner-youtube.png",
   x: "banner-x.png",
+  media: "banner-media.png",
   mediaWeb: "banner-media-web.png",
   mediaX: "banner-media-x.png",
   mediaYoutube: "banner-media-youtube.png",

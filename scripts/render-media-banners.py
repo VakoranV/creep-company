@@ -1,19 +1,19 @@
-"""Media banners: real deer in front, CREEP E-SPOR centered, no rules."""
+"""One wall for the media panel. Real deer, sharp wordmark, spray tags."""
 
+import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "assets"
+OUT = ROOT / "assets" / "banner-media.png"
 LOGO = ROOT / "assets" / "brand" / "creep-deer.png"
-FONT = "/usr/share/fonts/truetype/noto/NotoSansDisplay-Bold.ttf"
-FONT_REG = "/usr/share/fonts/truetype/noto/NotoSansDisplay-Regular.ttf"
+SPRAY = ROOT / "assets" / "fonts" / "RubikWetPaint-full.ttf"
+WORD = "/usr/share/fonts/truetype/noto/NotoSansDisplay-Bold.ttf"
 
-W, H = 1600, 640
-INK = (244, 244, 244)
-GROUND = (12, 12, 12)
-TITLE = "CREEP E-SPOR"
+W, H = 1600, 2200
+INK = (246, 246, 246, 255)
+SHADOW = (18, 18, 18, 210)
 
 
 def load_logo():
@@ -34,44 +34,127 @@ def fit(im, height):
     return im.resize((width, height), Image.Resampling.LANCZOS)
 
 
-def drips(draw, x, y):
-    cursor = x
-    for length in (18, 10, 24):
-        draw.rounded_rectangle((cursor, y, cursor + 6, y + length), radius=3, fill=INK)
-        cursor += 12
+def wall():
+    rng = random.Random(11)
+    small = Image.new("L", (160, 220))
+    pix = small.load()
+    for y in range(small.height):
+        for x in range(small.width):
+            pix[x, y] = rng.randint(52, 96)
+    small = small.filter(ImageFilter.GaussianBlur(1.1))
+    grain = small.resize((W, H), Image.Resampling.BICUBIC)
+    speckle = Image.effect_noise((W, H), 28).convert("L").point(lambda v: 128 + (v - 128) // 3)
+    grain = Image.blend(grain, speckle, 0.22)
+    color = Image.merge(
+        "RGB",
+        (grain, grain.point(lambda v: max(0, v - 2)), grain.point(lambda v: max(0, v - 5)))
+    )
+    stain = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(stain)
+    for _ in range(14):
+        x = rng.randint(-40, W)
+        y = rng.randint(0, H)
+        draw.ellipse(
+            (x, y, x + rng.randint(40, 260), y + rng.randint(16, 90)),
+            fill=(20, 20, 20, rng.randint(30, 70))
+        )
+    return Image.alpha_composite(color.convert("RGBA"), stain.filter(ImageFilter.GaussianBlur(4)))
 
 
-def banner(logo, label):
-    canvas = Image.new("RGBA", (W, H), GROUND + (255,))
-    draw = ImageDraw.Draw(canvas)
-    title_font = ImageFont.truetype(FONT, 118)
-    label_font = ImageFont.truetype(FONT_REG, 36)
-    title_box = draw.textbbox((0, 0), TITLE, font=title_font)
-    title_w = title_box[2] - title_box[0]
-    title_h = title_box[3] - title_box[1]
-    text_x = (W - title_w) // 2 - title_box[0]
-    text_y = (H - title_h) // 2 - title_box[1] - 18
-    draw.text((text_x, text_y), TITLE, font=title_font, fill=INK)
-    drips(draw, text_x + title_box[2] - 22, text_y + title_box[3] + 3)
-    label_w = draw.textlength(label, font=label_font)
-    draw.text(((W - label_w) / 2, text_y + title_box[3] + 44), label, font=label_font, fill=INK)
-    mark = fit(logo, 560)
-    canvas.alpha_composite(mark, (28, (H - mark.height) // 2))
-    print(label, "title_x", text_x, "title_w", title_w, "deer_w", mark.width)
-    return canvas.convert("RGB")
+def spray(word, size, angle):
+    font = ImageFont.truetype(SPRAY, size)
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    box = probe.textbbox((0, 0), word, font=font)
+    pad = 70
+    layer = Image.new("RGBA", (box[2] - box[0] + pad * 2, box[3] - box[1] + pad * 2), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    origin = (pad - box[0], pad - box[1])
+    draw.text((origin[0] + 5, origin[1] + 6), word, font=font, fill=(30, 30, 30, 140))
+    draw.text(origin, word, font=font, fill=INK)
+    alpha = layer.split()[-1]
+    halo = alpha.filter(ImageFilter.GaussianBlur(7))
+    mist = Image.new("RGBA", layer.size, (236, 236, 236, 0))
+    mist.putalpha(halo.point(lambda v: int(v * 0.28)))
+    layer = Image.alpha_composite(mist, layer)
+    rng = random.Random(sum(ord(ch) for ch in word))
+    edge = alpha.load()
+    dots = Image.new("RGBA", layer.size, (0, 0, 0, 0))
+    dot = ImageDraw.Draw(dots)
+    hits = 0
+    for y in range(0, layer.height, 3):
+        for x in range(0, layer.width, 3):
+            if 8 < edge[x, y] < 180 and rng.random() < 0.045:
+                ox = x + rng.randint(-14, 14)
+                oy = y + rng.randint(-14, 10)
+                r = rng.choice((2, 2, 3, 4))
+                dot.ellipse((ox - r, oy - r, ox + r, oy + r), fill=(246, 246, 246, rng.randint(140, 230)))
+                hits += 1
+                if hits > 220:
+                    break
+        if hits > 220:
+            break
+    layer = Image.alpha_composite(layer, dots)
+    edge = layer.split()[-1].load()
+    drip = ImageDraw.Draw(layer)
+    runs = 0
+    for x in range(8, layer.width - 8, 11):
+        bottom = None
+        for y in range(layer.height - 1, 0, -1):
+            if edge[x, y] > 200:
+                bottom = y
+                break
+        if bottom and rng.random() < 0.22:
+            length = rng.randint(16, 54)
+            width = rng.choice((4, 5, 7))
+            drip.rounded_rectangle(
+                (x, bottom - 2, x + width, bottom + length),
+                radius=2,
+                fill=(246, 246, 246, 235)
+            )
+            runs += 1
+            if runs > 7:
+                break
+    return layer.rotate(angle, resample=Image.Resampling.BICUBIC, expand=True)
+
+
+def sharp(text, size):
+    font = ImageFont.truetype(WORD, size)
+    probe = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+    box = probe.textbbox((0, 0), text, font=font)
+    pad = 8
+    layer = Image.new("RGBA", (box[2] - box[0] + pad * 2, box[3] - box[1] + pad * 2), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    origin = (pad - box[0], pad - box[1])
+    for dx, dy in ((-2, 0), (2, 0), (0, -2), (0, 2), (-2, -2), (2, 2)):
+        draw.text((origin[0] + dx, origin[1] + dy), text, font=font, fill=(12, 12, 12, 255))
+    draw.text(origin, text, font=font, fill=INK)
+    return layer
+
+
+def paste_center(canvas, layer, y):
+    x = (W - layer.width) // 2
+    canvas.alpha_composite(layer, (x, y))
+    return y + layer.height
 
 
 def main():
-    logo = load_logo()
-    specs = {
-        "banner-media-web.png": "WEB SİTESİ",
-        "banner-media-x.png": "X",
-        "banner-media-youtube.png": "YOUTUBE",
-    }
-    for name, label in specs.items():
-        image = banner(logo, label)
-        image.save(OUT / name, "PNG", optimize=True)
-        print(name, image.size, (OUT / name).stat().st_size)
+    canvas = wall()
+    y = 70
+    y = paste_center(canvas, spray("X", 280, -4), y) + 10
+    y = paste_center(canvas, spray("YOUTUBE", 168, 2), y) + 36
+    logo = fit(load_logo(), 560)
+    title = sharp("CREEP E-SPOR", 92)
+    group_w = logo.width + 36 + title.width
+    group_h = max(logo.height, title.height)
+    left = (W - group_w) // 2
+    top = y + 10
+    canvas.alpha_composite(logo, (left, top + (group_h - logo.height) // 2))
+    canvas.alpha_composite(title, (left + logo.width + 36, top + (group_h - title.height) // 2))
+    y = top + group_h + 30
+    end = paste_center(canvas, spray("WEB SİTESİ", 132, -2), y)
+    image = canvas.crop((0, 0, W, min(H, end + 70))).convert("RGB")
+    image.save(OUT, "PNG", optimize=True)
+    print(OUT.name, image.size, OUT.stat().st_size)
 
 
 if __name__ == "__main__":

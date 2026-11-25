@@ -662,11 +662,12 @@ async function main() {
     if (blob.includes("14725946") || blob.includes("accent_color") || blob.includes('"type":14')) {
       throw new Error("sarı çizgi veya ayraç");
     }
-    if (!blob.includes("creepe-sports.com") || !blob.includes("@CreepEspor")) throw new Error("kısa metin");
+    if (blob.includes('"type":10')) throw new Error("fazla metin");
+    if ((blob.match(/attachment:\/\/banner-media\.png/g) || []).length !== 1) throw new Error("tek görsel");
     for (const name of ["creep_web", "creep_x", "creep_youtube"]) {
       if (!blob.includes(name)) throw new Error(name);
     }
-    if (payload.files.length !== 3) throw new Error("üç afiş");
+    if (payload.files.length !== 1) throw new Error("tek afiş");
     if (!flagHas(payload.flags, MessageFlags.IsComponentsV2)) throw new Error("v2");
     if (payload.allowedMentions.parse.length) throw new Error("mention");
     return "web, x, youtube";

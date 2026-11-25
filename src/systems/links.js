@@ -6,11 +6,10 @@ const {
   ContainerBuilder,
   MediaGalleryBuilder,
   MediaGalleryItemBuilder,
-  MessageFlags,
-  TextDisplayBuilder
+  MessageFlags
 } = require("discord.js");
 const config = require("../config");
-const { FILES, asset } = require("../utils/embeds");
+const { asset } = require("../utils/embeds");
 const { buildPanel } = require("../utils/panels");
 const { buttonEmoji, emojiText } = require("../utils/emoji");
 
@@ -71,33 +70,30 @@ function linkPanelPayload(kind, guild) {
 }
 
 const MEDIA = [
-  { banner: "mediaWeb", line: "creepe-sports.com", label: "Siteyi aç", icon: "web", kind: "site" },
-  { banner: "mediaX", line: "@CreepEspor", label: "Hesabı aç", icon: "x", kind: "x" },
-  { banner: "mediaYoutube", line: "@CreepEspor", label: "Kanala git", icon: "youtube", kind: "youtube" }
+  { label: "X", icon: "x", kind: "x" },
+  { label: "YouTube", icon: "youtube", kind: "youtube" },
+  { label: "Web Sitesi", icon: "web", kind: "site" }
 ];
 
 function mediaPanelPayload() {
-  const container = new ContainerBuilder();
-  const files = [];
+  const buttons = [];
   for (const item of MEDIA) {
     const url = linkUrl(item.kind);
     if (!url) continue;
-    const file = FILES[item.banner];
-    container.addMediaGalleryComponents(
-      new MediaGalleryBuilder().addItems(
-        new MediaGalleryItemBuilder().setURL(`attachment://${file}`).setDescription(item.line)
-      )
+    buttons.push(
+      new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(item.label).setURL(url).setEmoji(buttonEmoji(item.icon))
     );
-    container.addTextDisplayComponents(new TextDisplayBuilder().setContent(item.line));
-    const button = new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(item.label).setURL(url);
-    if (item.icon) button.setEmoji(buttonEmoji(item.icon));
-    container.addActionRowComponents(new ActionRowBuilder().addComponents(button));
-    files.push(new AttachmentBuilder(asset(item.banner), { name: file }));
   }
-  if (!files.length) return null;
+  if (!buttons.length) return null;
+  const container = new ContainerBuilder().addMediaGalleryComponents(
+    new MediaGalleryBuilder().addItems(
+      new MediaGalleryItemBuilder().setURL("attachment://banner-media.png").setDescription("CREEP E-SPOR")
+    )
+  );
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
   return {
     components: [container],
-    files,
+    files: [new AttachmentBuilder(asset("media"), { name: "banner-media.png" })],
     flags: MessageFlags.IsComponentsV2,
     allowedMentions: { parse: [] }
   };
