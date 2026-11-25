@@ -14,6 +14,8 @@
     @font-face { font-family: Bebas; src: url("fonts/bebas-ext.woff2") format("woff2"); unicode-range: U+0100-024F; font-display: block; }
     @font-face { font-family: Oswald; src: url("fonts/oswald.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131; font-display: block; }
     @font-face { font-family: Oswald; src: url("fonts/oswald-ext.woff2") format("woff2"); unicode-range: U+0100-024F; font-display: block; }
+    @font-face { font-family: Valorant; src: url("fonts/valorant.ttf") format("truetype"); font-display: block; }
+    @font-face { font-family: Barlow; src: url("fonts/barlow-medium.ttf") format("truetype"); font-display: block; }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #000; }
@@ -267,17 +269,55 @@
 
     .b .map { object-position: 58% 46%; }
     .b .burst { left: 240px; top: -40px; }
-    .b .crest { right: 18px; top: 160px; width: 300px; height: 620px; }
+    .b .crest {
+      z-index: 8;
+      right: 0;
+      top: 0;
+      width: 430px;
+      height: 1000px;
+      background:
+        linear-gradient(200deg, #1c2733 0%, #101820 38%, #07090c 100%);
+    }
+    .b .crest .glow { display: none; }
+    .b .crest .deer {
+      left: auto;
+      right: 0;
+      top: 50%;
+      width: 90%;
+      transform: translateY(-48%);
+      filter: saturate(.4) brightness(.58) sepia(.35) contrast(1.05);
+    }
     .b .shadow.ry { left: 540px; top: 880px; width: 220px; }
     .b .shadow.jt { left: 800px; top: 930px; width: 300px; }
     .b .bounce { left: 600px; top: 860px; width: 480px; }
     .b .reyna { height: 760px; left: 360px; top: 48px; }
     .b .jett { height: 900px; left: 470px; top: 24px; }
     .b .bar.one { left: 478px; width: 40px; }
-    .b .bar.two { left: 1148px; width: 44px; }
+    .b .bar.two { left: 1164px; width: 26px; z-index: 9; }
     .b .wind { left: 1040px; top: 420px; width: 150px; height: 110px; }
     .b .soul { left: 560px; top: 180px; width: 140px; height: 200px; }
-    .b .panel { left: 32px; }
+    .b .panel { left: 0; padding-left: 0; }
+    .b .brand, .b .name {
+      font-family: Valorant, sans-serif;
+      letter-spacing: 0.01em;
+    }
+    .b .brand { font-size: 46px; padding-left: 18px; }
+    .b .name { font-size: 28px; line-height: 1; padding-top: 0.34em; }
+    .b .num, .b .handle { font-family: Barlow, sans-serif; }
+    .b .btn { padding-left: 0; }
+    .b .tr { position: relative; display: inline-block; }
+    .b .tr::after {
+      content: "";
+      position: absolute;
+      z-index: 2;
+      left: 50%;
+      top: -0.32em;
+      width: 0.26em;
+      height: 0.26em;
+      margin-left: -0.13em;
+      background: #ECE8E1;
+      border-radius: 50%;
+    }
   </style>
 </head>
 <body>
@@ -418,7 +458,7 @@
         <div class="btn">
           <div class="num">03</div>
           <div class="ibox"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg></div>
-          <div><div class="name">WEB SİTESİ</div><div class="handle">creepe-sports.com</div></div>
+          <div><div class="name">WEB S<span class="tr">I</span>TES<span class="tr">I</span></div><div class="handle">creepe-sports.com</div></div>
         </div>
       </div>
     </div>
