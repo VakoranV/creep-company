@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @font-face { font-family: Bungee; src: url("fonts/bungee.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131; font-display: block; }
+    @font-face { font-family: Bungee; src: url("fonts/bungee-ext.woff2") format("woff2"); unicode-range: U+0100-024F; font-display: block; }
+    @font-face { font-family: Sedgwick; src: url("fonts/sedgwick.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131; font-display: block; }
+    @font-face { font-family: Sedgwick; src: url("fonts/sedgwick-ext.woff2") format("woff2"); unicode-range: U+0100-024F; font-display: block; }
+    @font-face { font-family: Inter; src: url("fonts/inter-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131; font-display: block; }
+    @font-face { font-family: Inter; src: url("fonts/inter.woff2") format("woff2"); unicode-range: U+0100-024F; font-display: block; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #000; }
+    .card {
+      position: relative;
+      width: 1600px;
+      overflow: hidden;
+      color: #fff;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: geometricPrecision;
+    }
+    .mist { position: absolute; inset: 0; }
+    .inner { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; padding: 64px 0 56px; }
+    .deer { width: 320px; height: auto; display: block; position: relative; z-index: 2; }
+    .tag { position: relative; margin-top: 6px; line-height: 0.92; }
+    .tag .halo, .tag .ink, .name .halo, .name .ink { display: block; }
+    .tag .halo, .name .halo { position: absolute; left: 0; top: 0; white-space: nowrap; }
+    .rows { width: max-content; margin-top: 22px; }
+    .row {
+      display: grid;
+      grid-template-columns: 44px 1fr;
+      column-gap: 18px;
+      align-items: center;
+      min-height: 104px;
+    }
+    .icon { width: 32px; height: 32px; display: block; }
+    .name { position: relative; width: fit-content; z-index: 1; }
+    .handle { font-family: Inter, sans-serif; font-size: 16px; letter-spacing: 0.01em; color: rgba(255,255,255,.7); margin-top: 6px; }
+    .drip {
+      position: absolute;
+      width: 2px;
+      border-radius: 1px;
+      background: linear-gradient(var(--drip, #fff), transparent);
+    }
+
+    .v1 { background: linear-gradient(180deg, #141414 0%, #0a0a0a 46%, #050505 100%); }
+    .v1 .mist { background:
+      radial-gradient(ellipse 36% 28% at 50% 30%, rgba(224,179,58,.16), transparent 70%),
+      radial-gradient(ellipse 32% 28% at 18% 18%, rgba(176,38,255,.28), transparent 70%),
+      radial-gradient(ellipse 30% 26% at 84% 82%, rgba(0,229,255,.2), transparent 72%); }
+    .v1 .deer { filter: drop-shadow(0 0 22px rgba(224,179,58,.5)) drop-shadow(0 12px 20px rgba(0,0,0,.55)); }
+    .v1 .tag, .v1 .name { font-family: Bungee, sans-serif; color: #fff; }
+    .v1 .tag { font-size: 74px; letter-spacing: 0.04em; }
+    .v1 .name { font-size: 50px; letter-spacing: 0.03em; line-height: 0.9; }
+    .v1 .halo { color: #ff2bd6; filter: blur(8px); opacity: 0.7; }
+    .v1 .ink { text-shadow: -4px 0 #ff2bd6, 4px 0 #3dfff2; }
+    .v1 { --drip: #ff2bd6; }
+    .v1 .icon { color: #e0b33a; filter: drop-shadow(0 0 8px rgba(224,179,58,.7)); }
+
+    .v2 { background: linear-gradient(180deg, #171614 0%, #0c0b0a 50%, #070706 100%); }
+    .v2 .mist { background:
+      radial-gradient(ellipse 34% 26% at 50% 32%, rgba(224,179,58,.2), transparent 68%),
+      radial-gradient(ellipse 28% 30% at 12% 78%, rgba(255,45,149,.26), transparent 70%),
+      radial-gradient(ellipse 30% 28% at 88% 16%, rgba(0,255,209,.22), transparent 70%); }
+    .v2 .deer { filter: drop-shadow(0 0 18px rgba(0,255,209,.4)) drop-shadow(0 0 28px rgba(224,179,58,.35)); }
+    .v2 .tag, .v2 .name { font-family: Bungee, sans-serif; color: #f6d56a; }
+    .v2 .tag { font-size: 74px; letter-spacing: 0.045em; }
+    .v2 .name { font-size: 50px; letter-spacing: 0.03em; line-height: 0.9; }
+    .v2 .halo { color: #f3d27a; filter: blur(12px); opacity: 0.6; }
+    .v2 .ink { color: #ffe7a3; text-shadow: 0 0 4px rgba(224,179,58,.8); }
+    .v2 { --drip: #f6d56a; }
+    .v2 .icon { color: #7af6ff; filter: drop-shadow(0 0 8px rgba(0,255,209,.75)); }
+    .v2 .row:nth-child(2) .icon { color: #ff4d9a; filter: drop-shadow(0 0 8px rgba(255,45,149,.75)); }
+    .v2 .row:nth-child(3) .icon { color: #e0b33a; filter: drop-shadow(0 0 8px rgba(224,179,58,.75)); }
+
+    .v3 { background: linear-gradient(165deg, #141018 0%, #0c0a10 48%, #07060a 100%); }
+    .v3 .mist { background:
+      radial-gradient(ellipse 34% 26% at 50% 30%, rgba(224,179,58,.14), transparent 70%),
+      radial-gradient(ellipse 32% 30% at 16% 76%, rgba(255,45,149,.24), transparent 70%),
+      radial-gradient(ellipse 28% 26% at 86% 18%, rgba(124,77,255,.32), transparent 70%); }
+    .v3 .deer { filter: drop-shadow(0 0 20px rgba(224,179,58,.45)) drop-shadow(0 0 26px rgba(255,74,216,.2)); }
+    .v3 .tag, .v3 .name { font-family: Sedgwick, sans-serif; color: #fff4ea; }
+    .v3 .tag { font-size: 90px; transform: rotate(-0.8deg); }
+    .v3 .name { font-size: 62px; line-height: 0.86; }
+    .v3 .halo { color: #ff4ad8; filter: blur(9px); opacity: 0.65; }
+    .v3 .ink { text-shadow: 0 0 10px rgba(255,74,216,.4); }
+    .v3 { --drip: #ff4ad8; }
+    .v3 .icon { color: #e0b33a; filter: drop-shadow(0 0 8px rgba(224,179,58,.6)); }
+  </style>
+</head>
+<body>
+  <article class="card v1">
+    <div class="mist"></div>
+    <div class="inner">
+      <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
+      <div class="tag"><span class="halo">CREEP E-SPOR</span><span class="ink">CREEP E-SPOR<span class="drip" style="right:12px;bottom:-16px;height:18px"></span></span></div>
+      <div class="rows">
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
+          <div class="copy"><div class="name"><span class="halo">X</span><span class="ink">X</span></div><div class="handle">@CreepEspor</div></div>
+        </div>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          <div class="copy"><div class="name"><span class="halo">YOUTUBE</span><span class="ink">YOUTUBE</span></div><div class="handle">youtube.com/@CreepEspor</div></div>
+        </div>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg>
+          <div class="copy"><div class="name"><span class="halo">WEB SİTESİ</span><span class="ink">WEB SİTESİ</span></div><div class="handle">creepe-sports.com</div></div>
+        </div>
+      </div>
+    </div>
+  </article>
+  <article class="card v2">
+    <div class="mist"></div>
+    <div class="inner">
+      <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
+      <div class="tag"><span class="halo">CREEP E-SPOR</span><span class="ink">CREEP E-SPOR<span class="drip" style="right:12px;bottom:-16px;height:18px"></span></span></div>
+      <div class="rows">
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
+          <div class="copy"><div class="name"><span class="halo">X</span><span class="ink">X</span></div><div class="handle">@CreepEspor</div></div>
+        </div>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          <div class="copy"><div class="name"><span class="halo">YOUTUBE</span><span class="ink">YOUTUBE</span></div><div class="handle">youtube.com/@CreepEspor</div></div>
+        </div>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg>
+          <div class="copy"><div class="name"><span class="halo">WEB SİTESİ</span><span class="ink">WEB SİTESİ</span></div><div class="handle">creepe-sports.com</div></div>
+        </div>
+      </div>
+    </div>
+  </article>
+  <article class="card v3">
+    <div class="mist"></div>
+    <div class="inner">
+      <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
+      <div class="tag"><span class="halo">CREEP E-SPOR</span><span class="ink">CREEP E-SPOR<span class="drip" style="right:18px;bottom:-14px;height:16px"></span></span></div>
+      <div class="rows">
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg>
+          <div class="copy"><div class="name"><span class="halo">X</span><span class="ink">X</span></div><div class="handle">@CreepEspor</div></div>
+        </div>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+          <div class="copy"><div class="name"><span class="halo">YOUTUBE</span><span class="ink">YOUTUBE</span></div><div class="handle">youtube.com/@CreepEspor</div></div>
+        </div>
+        <div class="row">
+          <svg class="icon" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg>
+          <div class="copy"><div class="name"><span class="halo">WEB SİTESİ</span><span class="ink">WEB SİTESİ</span></div><div class="handle">creepe-sports.com</div></div>
+        </div>
+      </div>
+    </div>
+  </article>
+</body>
+</html>
