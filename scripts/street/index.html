@@ -461,6 +461,89 @@
         linear-gradient(90deg, rgba(15,25,35,.55), transparent 26%),
         linear-gradient(180deg, rgba(15,25,35,.2), transparent 16% 78%, rgba(15,25,35,.5));
     }
+
+    .sig {
+      width: 118px;
+      background: none;
+      filter: saturate(.52) brightness(.86) sepia(.4) contrast(1.06) drop-shadow(0 8px 12px rgba(0,0,0,.65));
+    }
+    .sig img, img.sig { display: block; width: 118px; height: auto; }
+
+    .n1 .sig { position: absolute; z-index: 12; top: 16px; right: 20px; width: 118px; }
+    .n1 .wash {
+      background:
+        radial-gradient(ellipse at 94% 10%, rgba(8,12,18,.82), transparent 20%),
+        radial-gradient(ellipse at 36% 46%, rgba(255,70,85,.22), transparent 46%),
+        radial-gradient(ellipse at 50% 46%, rgba(15,25,35,0) 40%, rgba(15,25,35,.42) 100%),
+        linear-gradient(180deg, transparent 0 74%, rgba(15,25,35,.5));
+    }
+    .n1 .slash.r { left: 1260px; }
+    .n1 .slash span:nth-child(4) { display: none; }
+    .n1 .reyna { height: 860px; left: 430px; top: 70px; }
+    .n1 .jett { height: 960px; left: 560px; top: 8px; }
+
+    .n2 .map { object-position: 64% 30%; filter: url(#duo) contrast(1.14) brightness(.98); }
+    .n2 .burst { left: 640px; top: 40px; opacity: .4; }
+    .n2 .fig { filter: drop-shadow(0 18px 16px rgba(0,0,0,.5)); }
+    .n2 .sova { height: 980px; left: 460px; top: 8px; z-index: 6; }
+    .n2 .shadow.sv { left: 860px; top: 920px; width: 320px; }
+    .n2 .slash { display: none; }
+    .n2 .panel { width: 470px; }
+    .n2 .lock { display: flex; align-items: center; gap: 10px; padding: 4px 8px 2px 12px; }
+    .n2 .lock .sig { position: relative; width: 104px; flex: none; }
+    .n2 .brand { padding-left: 0; font-size: 30px; }
+    .n2 .shards { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+    .n2 .shards i {
+      position: absolute;
+      display: block;
+      background: #FF4655;
+      transform: skewX(-18deg);
+    }
+    .n2 .shards i:nth-child(1) { left: 500px; top: -20px; width: 30px; height: 220px; }
+    .n2 .shards i:nth-child(2) { left: 1180px; top: 40px; width: 36px; height: 260px; }
+    .n2 .shards i:nth-child(3) { left: 1260px; top: 420px; width: 18px; height: 200px; background: #ff7380; }
+    .n2 .wash {
+      background:
+        radial-gradient(ellipse at 28% 42%, rgba(255,70,85,.14), transparent 36%),
+        radial-gradient(ellipse at 70% 40%, transparent 30%, rgba(15,25,35,.45) 100%),
+        linear-gradient(180deg, transparent 0 72%, rgba(15,25,35,.55));
+    }
+
+    .n3 .map { object-position: 30% 55%; filter: url(#duo) contrast(1.18) brightness(.94); }
+    .n3 .burst { left: 180px; top: 60px; opacity: .55; }
+    .n3 .fig { filter: drop-shadow(0 16px 14px rgba(0,0,0,.5)); }
+    .n3 .phoenix { height: 980px; left: 60px; top: 10px; z-index: 6; }
+    .n3 .shadow.ph { left: 420px; top: 918px; width: 300px; }
+    .n3 .slash { display: none; }
+    .n3 .panel { left: auto; right: 0; width: 420px; padding: 26px 0 16px 18px; }
+    .n3 .sig { position: absolute; z-index: 12; top: 22px; left: 28px; width: 112px; }
+    .n3 .wedge {
+      position: absolute;
+      z-index: 3;
+      left: -40px;
+      bottom: -30px;
+      width: 380px;
+      height: 240px;
+      background: #FF4655;
+      clip-path: polygon(0 46%, 62% 0, 86% 100%, 0 100%);
+    }
+    .n3 .shard {
+      position: absolute;
+      z-index: 4;
+      right: 470px;
+      top: -40px;
+      width: 30px;
+      height: 320px;
+      background: #FF4655;
+      transform: skewX(16deg);
+    }
+    .n3 .wash {
+      background:
+        radial-gradient(ellipse at 8% 8%, rgba(8,12,18,.75), transparent 24%),
+        radial-gradient(ellipse at 34% 48%, rgba(255,70,85,.22), transparent 40%),
+        linear-gradient(270deg, rgba(15,25,35,.4), transparent 30%),
+        linear-gradient(180deg, transparent 0 74%, rgba(15,25,35,.55));
+    }
   </style>
 </head>
 <body>
@@ -664,6 +747,106 @@
     <div class="crest">
       <img class="deer" src="../../assets/brand/creep-deer.png" alt="" />
     </div>
+    <div class="panel">
+      <div class="brand">CREEP E-SPOR</div>
+      <div class="rows">
+        <div class="btn hot">
+          <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></div>
+          <div><div class="name">X</div><div class="handle">@CreepEspor</div></div>
+        </div>
+        <div class="btn">
+          <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></div>
+          <div><div class="name">YOUTUBE</div><div class="handle">youtube.com/@CreepEspor</div></div>
+        </div>
+        <div class="btn">
+          <div class="ibox"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg></div>
+          <div><div class="name">WEB S<span class="tr">I</span>TES<span class="tr">I</span></div><div class="handle">creepe-sports.com</div></div>
+        </div>
+      </div>
+    </div>
+    <svg class="grain"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+  </article>
+
+  <article class="card b n1">
+    <img class="map" src="/tmp/valorant/abyss.png" alt="" />
+    <div class="wash"></div>
+    <div class="burst"></div>
+    <div class="slash l" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="slash r" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+    <div class="bounce"></div>
+    <div class="shadow ry"></div>
+    <div class="fig back reyna"><img src="/tmp/valorant/reyna.png" alt="" /></div>
+    <div class="shadow jt"></div>
+    <div class="fig jett"><img src="/tmp/valorant/jett.png" alt="" /></div>
+    <div class="floor"></div>
+    <div class="mist"></div>
+    <div class="vignette"></div>
+    <img class="sig" src="../../assets/brand/creep-deer.png" alt="" />
+    <div class="panel">
+      <div class="brand">CREEP E-SPOR</div>
+      <div class="rows">
+        <div class="btn hot">
+          <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></div>
+          <div><div class="name">X</div><div class="handle">@CreepEspor</div></div>
+        </div>
+        <div class="btn">
+          <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></div>
+          <div><div class="name">YOUTUBE</div><div class="handle">youtube.com/@CreepEspor</div></div>
+        </div>
+        <div class="btn">
+          <div class="ibox"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg></div>
+          <div><div class="name">WEB S<span class="tr">I</span>TES<span class="tr">I</span></div><div class="handle">creepe-sports.com</div></div>
+        </div>
+      </div>
+    </div>
+    <svg class="grain"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+  </article>
+
+  <article class="card b n2">
+    <img class="map" src="/tmp/valorant/lotus.png" alt="" />
+    <div class="wash"></div>
+    <div class="burst"></div>
+    <div class="shards" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="shadow sv"></div>
+    <div class="fig sova"><img src="/tmp/valorant/sova.png" alt="" /></div>
+    <div class="floor"></div>
+    <div class="mist"></div>
+    <div class="vignette"></div>
+    <div class="panel">
+      <div class="lock">
+        <img class="sig" src="../../assets/brand/creep-deer.png" alt="" />
+        <div class="brand">CREEP E-SPOR</div>
+      </div>
+      <div class="rows">
+        <div class="btn hot">
+          <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></div>
+          <div><div class="name">X</div><div class="handle">@CreepEspor</div></div>
+        </div>
+        <div class="btn">
+          <div class="ibox"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></div>
+          <div><div class="name">YOUTUBE</div><div class="handle">youtube.com/@CreepEspor</div></div>
+        </div>
+        <div class="btn">
+          <div class="ibox"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/><ellipse cx="12" cy="12" rx="4.1" ry="9" stroke="currentColor" stroke-width="1.7"/><path d="M3.2 12h17.6" stroke="currentColor" stroke-width="1.7"/></svg></div>
+          <div><div class="name">WEB S<span class="tr">I</span>TES<span class="tr">I</span></div><div class="handle">creepe-sports.com</div></div>
+        </div>
+      </div>
+    </div>
+    <svg class="grain"><rect width="100%" height="100%" filter="url(#grain)"/></svg>
+  </article>
+
+  <article class="card b n3">
+    <img class="map" src="/tmp/valorant/sunset.png" alt="" />
+    <div class="wash"></div>
+    <div class="burst"></div>
+    <div class="wedge" aria-hidden="true"></div>
+    <div class="shard" aria-hidden="true"></div>
+    <div class="shadow ph"></div>
+    <div class="fig phoenix"><img src="/tmp/valorant/phoenix.png" alt="" /></div>
+    <div class="floor"></div>
+    <div class="mist"></div>
+    <div class="vignette"></div>
+    <img class="sig" src="../../assets/brand/creep-deer.png" alt="" />
     <div class="panel">
       <div class="brand">CREEP E-SPOR</div>
       <div class="rows">
