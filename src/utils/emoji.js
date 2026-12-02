@@ -21,7 +21,11 @@ const CATALOG = {
   camera: { name: "creep_camera", file: "camera.png", animated: false, fallback: "🎥" },
   screen: { name: "creep_screen", file: "screen.png", animated: false, fallback: "🖥️" },
   voice: { name: "creep_voice", file: "voice.png", animated: false, fallback: "🎤" },
-  trash: { name: "creep_trash", file: "trash.png", animated: false, fallback: "🗑️" }
+  trash: { name: "creep_trash", file: "trash.png", animated: false, fallback: "🗑️" },
+  web: { name: "creep_web", file: "web.png", animated: false, fallback: "🌐" },
+  x: { name: "creep_x", file: "x.png", animated: false, fallback: "✕" },
+  youtube: { name: "creep_youtube", file: "youtube.png", animated: false, fallback: "▶" },
+  instagram: { name: "creep_instagram", file: "instagram.png", animated: false, fallback: "📷" }
 };
 
 function readJson(file) {

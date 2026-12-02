@@ -1,4 +1,13 @@
-const { ActionRowBuilder, AttachmentBuilder, ButtonBuilder, ButtonStyle } = require("discord.js");
+const {
+  ActionRowBuilder,
+  AttachmentBuilder,
+  ButtonBuilder,
+  ButtonStyle,
+  ContainerBuilder,
+  MediaGalleryBuilder,
+  MediaGalleryItemBuilder,
+  MessageFlags
+} = require("discord.js");
 const config = require("../config");
 const { asset } = require("../utils/embeds");
 const { buildPanel } = require("../utils/panels");
@@ -60,10 +69,46 @@ function linkPanelPayload(kind, guild) {
   return payload;
 }
 
+const MEDIA = [
+  { label: "X", icon: "x", kind: "x" },
+  { label: "YouTube", icon: "youtube", kind: "youtube" },
+  { label: "Web Sitesi", icon: "web", kind: "site" }
+];
+
+function mediaPanelPayload() {
+  const buttons = [];
+  for (const item of MEDIA) {
+    const url = linkUrl(item.kind);
+    if (!url) continue;
+    buttons.push(
+      new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel(item.label).setURL(url).setEmoji(buttonEmoji(item.icon))
+    );
+  }
+  if (!buttons.length) return null;
+  const container = new ContainerBuilder().addMediaGalleryComponents(
+    new MediaGalleryBuilder().addItems(
+      new MediaGalleryItemBuilder().setURL("attachment://banner-media.png").setDescription("CREEP E-SPOR")
+    )
+  );
+  container.addActionRowComponents(new ActionRowBuilder().addComponents(...buttons));
+  return {
+    components: [container],
+    files: [new AttachmentBuilder(asset("media"), { name: "banner-media.png" })],
+    flags: MessageFlags.IsComponentsV2,
+    allowedMentions: { parse: [] }
+  };
+}
+
 async function sendLinkPanel(channel, kind) {
   const payload = linkPanelPayload(kind, channel.guild);
   if (!payload) return null;
   return channel.send(payload);
 }
 
-module.exports = { LINKS, linkUrl, linkPanelPayload, sendLinkPanel };
+async function sendMediaPanel(channel) {
+  const payload = mediaPanelPayload();
+  if (!payload) return null;
+  return channel.send(payload);
+}
+
+module.exports = { LINKS, MEDIA, linkUrl, linkPanelPayload, mediaPanelPayload, sendLinkPanel, sendMediaPanel };
