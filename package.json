@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "check": "node --check src/index.js && node --check src/app.js && node --check src/commands/index.js",
+    "check": "node --check src/index.js && node --check src/app.js && node --check src/commands/index.js && node --check src/systems/voice.js && node --check src/systems/registration.js && node --check src/utils/permissions.js && node --check scripts/security-checks.js",
+    "test:security": "node scripts/security-checks.js",
     "doctor": "node scripts/doctor.js",
     "pm2:start": "pm2 start ecosystem.config.cjs",
     "pm2:restart": "pm2 restart creep-company",
