@@ -9,7 +9,11 @@ const {
   isStaffCommandChannel,
   canPunish,
   botOutranks,
-  canAssignRole
+  botHas,
+  canAssignRole,
+  canRegisterRole,
+  memberHasChannelPerm,
+  botHasChannelPerm
 } = require("../utils/permissions");
 const {
   clip,
@@ -29,7 +33,13 @@ const { sendRegistrationPanel, setRegistrationRoles } = require("../systems/regi
 const { sendHelpPanel, helpPanelPayload } = require("../systems/help");
 const { sendLinkPanel } = require("../systems/links");
 const { sendValorantRules } = require("../systems/tournament");
-const { startRecording, stopRecording, listRecordings, joinHomeVoice } = require("../systems/voice");
+const {
+  startRecording,
+  stopRecording,
+  listRecordings,
+  joinHomeVoice,
+  announceRecordingNotice
+} = require("../systems/voice");
 const { getStatus } = require("../systems/health");
 const { scanGuild } = require("../systems/autoRole");
 const { handleFontCommand } = require("../systems/fonts");
@@ -103,6 +113,9 @@ const DESTRUCTIVE = new Set([
 
 const HEAVY = {
   ban: 5000,
+  unban: 5000,
+  kilitle: 4000,
+  "kilit-ac": 4000,
   kick: 5000,
   timeout: 4000,
   "timeout-kaldir": 4000,
@@ -402,6 +415,14 @@ async function handleCommand(interaction) {
   if (needed && !interaction.memberPermissions?.has(needed)) {
     return deny(interaction, "Bu komut için Discord iznin yok.");
   }
+  if (needed) {
+    if (!interaction.guild.members.me) {
+      await interaction.guild.members.fetchMe().catch(() => null);
+    }
+    if (!botHas(interaction.guild, needed)) {
+      return deny(interaction, "Botun bu işlem için Discord izni yok.");
+    }
+  }
 
   if ((name === "unban" || name === "oda-sil") && !hasFullPower(interaction.member)) {
     return deny(interaction, "Tam yetki gerekir.");
@@ -421,6 +442,7 @@ async function handleCommand(interaction) {
     if (member) {
       if (!canPunish(interaction.member, member)) return deny(interaction, "Bu üyeye işlem yapamazsın.");
       if (!botOutranks(interaction.guild, member)) return deny(interaction, "Botun rolü bu üyeden yukarıda değil.");
+      if (!member.bannable) return deny(interaction, "Bot bu üyeyi banlayamaz.");
     }
     await interaction.guild.members.ban(user.id, { reason, deleteMessageSeconds: days * 86400 });
     await adminLog(interaction.client, "Ban", `${user} — ${interaction.user}\n${reason}`);
@@ -431,7 +453,10 @@ async function handleCommand(interaction) {
     const id = clip(interaction.options.getString("kullanici_id", true), 22);
     if (!isSnowflake(id)) return deny(interaction, "Geçerli bir kullanıcı ID yaz.");
     if (isFullAdmin(id)) return deny(interaction, "Bu kullanıcı korumalı.");
+    const banned = await interaction.guild.bans.fetch(id).catch(() => null);
+    if (!banned) return deny(interaction, "Bu kullanıcı banlı değil.");
     await interaction.guild.members.unban(id);
+    await adminLog(interaction.client, "Unban", `\`${id}\` - ${interaction.user}`);
     return safeReply(interaction, { embeds: [embeds.success("Ban kalktı", `\`${id}\``)] });
   }
 
@@ -505,9 +530,27 @@ async function handleCommand(interaction) {
   }
 
   if (name === "kilitle" || name === "kilit-ac") {
-    const channel = interaction.options.getChannel("kanal") || interaction.channel;
+    const picked = interaction.options.getChannel("kanal") || interaction.channel;
+    const channel = await interaction.guild.channels.fetch(picked?.id).catch(() => null);
+    if (!channel || String(channel.guildId) !== String(interaction.guild.id)) {
+      return deny(interaction, "Kanal bulunamadı.");
+    }
+    if (!channel.permissionOverwrites?.edit) return deny(interaction, "Bu kanal kilitlenemez.");
+    if (isCriticalChannel(channel) && !isFullAdmin(interaction.user.id)) {
+      return deny(interaction, "Bu kanal kilitlenemez.");
+    }
+    if (!memberHasChannelPerm(interaction.member, channel, PermissionFlagsBits.ManageChannels)) {
+      return deny(interaction, "Bu kanalda ManageChannels iznin yok.");
+    }
+    if (
+      !botHasChannelPerm(interaction.guild, channel, PermissionFlagsBits.ManageChannels) ||
+      !botHasChannelPerm(interaction.guild, channel, PermissionFlagsBits.ManageRoles)
+    ) {
+      return deny(interaction, "Botun bu kanalda kilit izni yok.");
+    }
     const lock = name === "kilitle";
     await channel.permissionOverwrites.edit(interaction.guild.id, { SendMessages: lock ? false : null });
+    await adminLog(interaction.client, lock ? "Kilit" : "Kilit aç", `${channel} - ${interaction.user}`);
     return safeReply(interaction, {
       embeds: [lock ? embeds.danger("Kilit", `${channel}`) : embeds.success("Açık", `${channel}`)]
     });
@@ -545,10 +588,20 @@ async function handleCommand(interaction) {
   }
 
   if (name === "oda-sil") {
-    const channel = interaction.options.getChannel("kanal", true);
+    const picked = interaction.options.getChannel("kanal", true);
+    const channel = await interaction.guild.channels.fetch(picked?.id).catch(() => null);
+    if (!channel || String(channel.guildId) !== String(interaction.guild.id)) {
+      return deny(interaction, "Kanal bulunamadı.");
+    }
     if (isCriticalChannel(channel)) return deny(interaction, "Bu kanal silinemez.");
     if (channel.type === ChannelType.GuildCategory && !isFullAdmin(interaction.user.id)) {
       return deny(interaction, "Kategori silmek için tam yetki gerekir.");
+    }
+    if (!memberHasChannelPerm(interaction.member, channel, PermissionFlagsBits.ManageChannels)) {
+      return deny(interaction, "Bu kanalda ManageChannels iznin yok.");
+    }
+    if (!botHasChannelPerm(interaction.guild, channel, PermissionFlagsBits.ManageChannels)) {
+      return deny(interaction, "Botun bu kanalı silme izni yok.");
     }
     const label = `${channel.name}`;
     await channel.delete(`Mod ${interaction.user.tag}`);
@@ -649,15 +702,12 @@ async function handleCommand(interaction) {
   }
 
   if (name === "kayit-rol-ekle") {
-    const role = interaction.options.getRole("rol", true);
+    const picked = interaction.options.getRole("rol", true);
     await interaction.guild.channels.fetch().catch(() => null);
+    const role = interaction.guild.roles.cache.get(picked.id) || (await interaction.guild.roles.fetch(picked.id).catch(() => null));
+    if (!role) return deny(interaction, "Rol bulunamadı.");
     if (roleIsDangerous(role)) return deny(interaction, "Yetkili rolü kayıt menüsüne konmaz.");
-    const me = interaction.guild.members.me;
-    const below =
-      role.position < interaction.member.roles.highest.position &&
-      !!me &&
-      role.position < me.roles.highest.position;
-    if (!hasFullPower(interaction.member) && !below) {
+    if (!canRegisterRole(interaction.member, role)) {
       return deny(interaction, "Bu rol senin ve botun en yüksek rolünden aşağıda olmalı.");
     }
     const etiket = clip(interaction.options.getString("etiket", true), 80);
@@ -710,15 +760,37 @@ async function handleCommand(interaction) {
     }
     const user = interaction.options.getUser("uye");
     if (!user) return deny(interaction, "Üye seç.");
+    if (user.bot) return deny(interaction, "Bot kaydedilemez.");
     if (islem === "start") {
-      startRecording(interaction.client, user.id, user.tag);
-      return safeReply(interaction, { embeds: [embeds.warn("Kayıt", `${user}`)], ephemeral: true });
+      const member = await interaction.guild.members.fetch(user.id).catch(() => null);
+      if (!member) return deny(interaction, "Üye sunucuda yok.");
+      if (!member.voice?.channelId || String(member.voice.channelId) !== String(config.voiceChannelId)) {
+        return deny(interaction, "Üye botun bulunduğu ses kanalında değil.");
+      }
+      const noticed = await announceRecordingNotice(
+        interaction.client,
+        `Ses kaydı başladı: ${user}. Bu kanaldaki konuşma kaydediliyor. Kayıt bitince ayrıca duyurulur.`,
+        user.id
+      );
+      if (!noticed) return deny(interaction, "Kayıt duyurusu ses kanalına yazılamadı. Kayıt başlatılmadı.");
+      try {
+        await startRecording(interaction.client, user.id, user.tag);
+      } catch (err) {
+        await announceRecordingNotice(interaction.client, `Ses kaydı başlamadı: ${user}.`, user.id);
+        return deny(interaction, err.message || "Kayıt başlatılamadı.");
+      }
+      return safeReply(interaction, { embeds: [embeds.warn("Kayıt", `${user} · kanalda duyuruldu`)], ephemeral: true });
     }
-    const result = stopRecording(interaction.client, user.id);
-    return safeReply(interaction, {
-      embeds: [embeds.success("Durdu", `${user} · ${result.durationSec}s · \`${result.fileName}\``)],
-      ephemeral: true
-    });
+    try {
+      const result = await stopRecording(interaction.client, user.id);
+      await announceRecordingNotice(interaction.client, `Ses kaydı durdu: ${user}.`, user.id);
+      return safeReply(interaction, {
+        embeds: [embeds.success("Durdu", `${user} · ${result.durationSec}s · \`${result.fileName}\``)],
+        ephemeral: true
+      });
+    } catch (err) {
+      return deny(interaction, err.message || "Aktif kayıt yok.");
+    }
   }
 
   if (name === "ses-yenile") {

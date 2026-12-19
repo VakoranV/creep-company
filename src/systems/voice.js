@@ -101,20 +101,44 @@ function ensureVoiceWatchdog(client) {
   }, 30_000).unref?.();
 }
 
-function startRecording(client, userId, tag = "") {
+async function announceRecordingNotice(client, content, userId) {
+  const channel = await client.channels.fetch(config.voiceChannelId).catch(() => null);
+  if (!channel || typeof channel.send !== "function") return false;
+  const sent = await channel
+    .send({
+      content,
+      allowedMentions: userId ? { users: [String(userId)], parse: [] } : { parse: [] }
+    })
+    .catch(() => null);
+  return Boolean(sent);
+}
+
+async function startRecording(client, userId, tag = "") {
   ensureRecDir();
   const connection = getVoiceConnection(config.guildId);
   if (!connection) throw new Error("Bot ses kanalında değil");
   if (activeRecordings.has(userId)) throw new Error("Zaten kaydediliyor");
 
+  const guild = client.guilds.cache.get(config.guildId) || (await client.guilds.fetch(config.guildId).catch(() => null));
+  const member = guild ? await guild.members.fetch(userId).catch(() => null) : null;
+  if (!member) throw new Error("Üye sunucuda yok");
+  if (member.user?.bot) throw new Error("Bot kaydedilemez");
+  if (String(member.voice?.channelId || "") !== String(connection.joinConfig.channelId)) {
+    throw new Error("Üye botun bulunduğu ses kanalında değil");
+  }
+
   const fileName = `rec-${userId}-${Date.now()}.pcm`;
   const filePath = path.join(recordingsDir, fileName);
   const out = fs.createWriteStream(filePath);
   const opusStream = connection.receiver.subscribe(userId, {
-    end: { behavior: EndBehaviorType.AfterSilence, duration: 1000 }
+    end: { behavior: EndBehaviorType.Manual }
   });
   const decoder = new prism.opus.Decoder({ frameSize: 960, channels: 2, rate: 48000 });
-  pipeline(opusStream, decoder, out, () => {});
+  pipeline(opusStream, decoder, out, (err) => {
+    if (err && activeRecordings.has(userId)) {
+      console.error("kayıt:", err.message);
+    }
+  });
 
   activeRecordings.set(userId, { filePath, fileName, opusStream, out, startedAt: Date.now() });
   voiceLog(client, "Kayıt başladı", `<@${userId}> ${tag}`);
@@ -147,5 +171,6 @@ module.exports = {
   startRecording,
   stopRecording,
   listRecordings,
+  announceRecordingNotice,
   recordingsDir
 };

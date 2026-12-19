@@ -65,6 +65,29 @@ function botOutranks(guild, target) {
   return me.roles.highest.comparePositionTo(target.roles.highest) > 0;
 }
 
+function botHas(guild, permission) {
+  const me = guild?.members?.me;
+  if (!me || permission == null) return false;
+  return Boolean(me.permissions?.has(permission));
+}
+
+function memberHasChannelPerm(member, channel, permission) {
+  if (!member || !channel || permission == null) return false;
+  if (typeof channel.permissionsFor !== "function") return false;
+  return Boolean(channel.permissionsFor(member)?.has(permission));
+}
+
+function botHasChannelPerm(guild, channel, permission) {
+  return memberHasChannelPerm(guild?.members?.me, channel, permission);
+}
+
+function actorOutranksRole(actor, role) {
+  if (!actor || !role) return false;
+  if (String(actor.id) === String(actor.guild?.ownerId)) return true;
+  if (!actor.roles?.highest) return false;
+  return actor.roles.highest.comparePositionTo(role) > 0;
+}
+
 function canAssignRole(actor, role) {
   const { roleIsDangerous } = require("./safety");
   if (!actor || !role) return false;
@@ -74,6 +97,28 @@ function canAssignRole(actor, role) {
   if (isFullAdmin(actor.id)) return !role.managed;
   if (roleIsDangerous(role)) return false;
   return role.position < actor.roles.highest.position;
+}
+
+function canRegisterRole(actor, role) {
+  const { roleIsDangerous } = require("./safety");
+  if (!actor || !role) return false;
+  if (role.id === actor.guild.id) return false;
+  if (role.managed) return false;
+  if (roleIsDangerous(role)) return false;
+  const me = actor.guild.members.me;
+  if (!me || role.position >= me.roles.highest.position) return false;
+  return actorOutranksRole(actor, role);
+}
+
+function botCanAssignRole(guild, role) {
+  const { roleIsDangerous } = require("./safety");
+  if (!guild || !role) return false;
+  if (role.id === guild.id) return false;
+  if (role.managed) return false;
+  if (roleIsDangerous(role)) return false;
+  const me = guild.members?.me;
+  if (!me || role.position >= me.roles.highest.position) return false;
+  return true;
 }
 
 module.exports = {
@@ -88,5 +133,11 @@ module.exports = {
   isProtectedTarget,
   canPunish,
   botOutranks,
-  canAssignRole
+  botHas,
+  memberHasChannelPerm,
+  botHasChannelPerm,
+  actorOutranksRole,
+  canAssignRole,
+  canRegisterRole,
+  botCanAssignRole
 };

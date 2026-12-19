@@ -11,8 +11,7 @@ const { success } = require("../utils/embeds");
 const { buildPanel, guildIcon } = require("../utils/panels");
 const { emojiText } = require("../utils/emoji");
 const { adminLog, botLog, shape } = require("../utils/logger");
-const { canUseBot, hasFullPower } = require("../utils/permissions");
-const { roleIsDangerous } = require("../utils/safety");
+const { canUseBot, hasFullPower, botCanAssignRole } = require("../utils/permissions");
 
 function registrationComponents() {
   const roles = db.registration.roles || [];
@@ -90,7 +89,7 @@ async function setRegistrationRoles(interaction, roleEntries) {
   const safeEntries = [];
   for (const entry of roleEntries) {
     const role = guild.roles.cache.get(entry.roleId) || (await guild.roles.fetch(entry.roleId).catch(() => null));
-    if (role && roleIsDangerous(role)) continue;
+    if (!role || !botCanAssignRole(guild, role)) continue;
     safeEntries.push(entry);
   }
   db.registration.roles = safeEntries;
@@ -128,7 +127,7 @@ async function handleRegistrationSelect(interaction) {
     return true;
   }
   const role = interaction.guild.roles.cache.get(roleId);
-  if (!role || roleIsDangerous(role)) {
+  if (!role || !botCanAssignRole(interaction.guild, role)) {
     await interaction.editReply({ content: "Bu rol verilemez." });
     return true;
   }
